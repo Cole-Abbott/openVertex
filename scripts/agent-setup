@@ -1,0 +1,30 @@
+#!/bin/zsh
+# Agent-facing bootstrap. No user input, secrets, or prompts in this process.
+set -eu
+cd -- "${0:A:h:h}"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+if [[ "$(uname -s)" != Darwin ]]; then
+  print -u2 'openVertex setup requires a local macOS desktop session.'
+  exit 2
+fi
+case "${1:-check}" in
+  check)
+    for bin in uv codex brew npm; do
+      if command -v "$bin" >/dev/null; then print "$bin: present"; else print "$bin: missing"; fi
+    done
+    if [[ -x .venv/bin/python ]]; then print 'environment: present'; else print 'environment: missing'; fi
+    ;;
+  prepare)
+    command -v uv >/dev/null || { print -u2 'uv missing'; exit 2; }
+    command -v codex >/dev/null || { print -u2 'Codex CLI missing'; exit 2; }
+    export UV_PROJECT_ENVIRONMENT="$PWD/.venv"
+    uv sync --frozen --no-dev --inexact --managed-python --python 3.12
+    .venv/bin/python -I -m onshape_jamcp.agent_setup status
+    ;;
+  status|open|verify)
+    [[ -x .venv/bin/python ]] || { print -u2 'Run prepare first.'; exit 2; }
+    if [[ "$1" == verify ]]; then exec 2>/dev/null; fi
+    exec .venv/bin/python -I -m onshape_jamcp.agent_setup "$1"
+    ;;
+  *) print -u2 'Expected check, prepare, status, open or verify.'; exit 2 ;;
+esac

@@ -4,22 +4,17 @@ Use Codex on your Mac to inspect and edit native Onshape features. Give the assi
 
 **v0.1.0 · macOS beta · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
 
-## Try it
+## Set up with your agent
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and the [Codex CLI](https://developers.openai.com/codex/cli/). Clone the repo into a folder you plan to keep. Review the launcher before running it.
+Ask Codex on your Mac to set it up. Include the repository link if your agent has not seen openVertex before.
 
-```sh
-git clone https://github.com/Cole-Abbott/openVertex.git
-cd openVertex
-./openVertex.command
-```
+> Help me set up openVertex for Onshape. Follow https://github.com/Cole-Abbott/openVertex/blob/main/AGENTS.md and handle the installation for me.
 
-1. In the setup window, select **Connect Onshape**. Register a Connected Desktop App in [Onshape Developer settings](https://cad.onshape.com/user/developer) using `http://localhost:18339/callback` as the redirect URL. Use Read for inspection and add Write for modeling. Leave Delete off.
-2. Enter your OAuth client ID and secret in the local form and authorize in your browser. Keep credentials out of chat, Git and issue reports.
-3. Choose one Part Studio. The default grant is read-only for two hours and 25 REST attempts. Review the proposed permissions before enabling edits.
-4. Register **onshape-pilot** and restart the MCP connection in Codex. Disable other unrestricted Onshape servers when trying the pilot.
+[Agent instructions](AGENTS.md) · [Step-by-step setup for agents](docs/agent-setup.md) · [Manual setup](docs/pilot.md)
 
-Try this first.
+Your local agent handles the download, dependencies and connection check. **You never need to type a Terminal command.** You create or select a private OAuth app, enter the credentials in the Mac window, approve a Part Studio and confirm Codex registration. Keep credentials out of chat.
+
+Start with read-only access. The local connection check uses no Onshape requests. When you are ready to spend three REST calls on a live inspection, try the following prompt.
 
 > Use only onshape-pilot. Show my remaining budget, inspect the approved Part Studio and flag unnamed parts and unconstrained sketch entities. Make no changes.
 
