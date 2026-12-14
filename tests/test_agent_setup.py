@@ -55,3 +55,34 @@ build_server(Settings.from_env({}),transport=Pilot(db,httpx.MockTransport(deny))
     assert db.status()["used"] == 0
     assert result["live_onshape_checked"] is False
     assert TARGET.element_id not in json.dumps(result)
+
+
+def test_open_shares_only_public_form_values(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    captured = {}
+
+    def launch(*args, **kwargs):
+        captured["format"] = kwargs["env"]["OPENVERTEX_SETUP_FORMAT"]
+        return SimpleNamespace(poll=lambda: None)
+
+    monkeypatch.setattr(agent, "ROOT", tmp_path)
+    monkeypatch.setattr(agent, "registration", lambda: "Ready to register")
+    monkeypatch.setattr(agent.subprocess, "Popen", launch)
+    monkeypatch.setattr(agent.time, "sleep", lambda _: None)
+    fields = agent.run("open")["application_fields"]
+    assert fields["Primary format"] == captured["format"]
+    assert fields["Redirect URLs"] == "http://localhost:18339/callback"
+    assert fields["Type"] == "Connected Desktop App"
+    assert set(fields) == {
+        "Name",
+        "Primary format",
+        "Summary",
+        "Redirect URLs",
+        "Type",
+        "OAuth URL",
+        "Supports collaboration",
+    }
+    assert agent.run("open")["application_fields"]["Primary format"] != fields["Primary format"]
+    (tmp_path / "oauth.json").write_text("private token")
+    assert "application_fields" not in agent.run("open")

@@ -1,6 +1,6 @@
 # Help me set up openVertex for Onshape
 
-This guide is for the agent doing the installation. **Run the commands yourself.** Give the user one short UI instruction at a time, preserve progress across turns and report any blocker in plain language. Never ask them to open Terminal. No Onshape API calls are needed.
+This guide is for the agent doing the installation. **Run the commands yourself.** Guide the user one screen at a time, preserve progress across turns and report any blocker in plain language. Never ask them to open Terminal. No Onshape API calls are needed.
 
 ## 1. Establish the install location
 
@@ -34,9 +34,36 @@ Run `zsh scripts/agent-setup prepare` to install the locked runtime in the check
 
 Stay out of the credentials UI. Do not read or capture screenshots of secrets, callback URLs, clipboard contents, tokens or browser authorization codes. Do not ask for any of these in chat.
 
-1. **Sign in** — Ask the user to click **Connect Onshape**. If needed, use **Open Developer settings** → **OAuth applications** → **Create new OAuth application**. Suggest the name openVertex and a unique permanent primary format such as com.yourname.cadmcp. Pick Connected Desktop App, use **Copy redirect URL** to enter http://localhost:18339/callback, and leave OAuth URL blank. Use Read and Write for modeling. Explain that deletion requires the appropriate OAuth permission and include Delete only if desired. The user enters the client ID and one-time secret directly into openVertex, signs in and approves in the browser. Wait for **Sign-in saved** in the Mac window. If authorization fails, check that both values came from the same OAuth app. Never regenerate a secret automatically.
-2. **Agent access** — For new setups, guide the user to **Allow full access** and let them confirm. This enables all tools across all documents allowed by their account and app, including raw API access, file transfers and deletion where authorized. Access persists until revoked, with no local cap, timer or automatic version. Onshape quota still applies. No Part Studio URL is needed. For users requesting limits, select **Restrict access** instead. They choose one workspace Part Studio, read-only or edit, a request cap and duration. Restricted edits create a workspace version before the first write per process. Preserve existing restrictions. If an existing restricted grant runs out or expires, ask whether to renew it before changing access.
-3. **Register onshape-pilot** — Ask the user to confirm registration in the window if prompted. Skip this when already registered. Existing unrestricted servers are independent. Recommend disabling them for scoped use.
+### New app or existing app
+
+When `next` is `sign_in`, **include the actual field values in your first chat message after opening the window**. Give the user the instructions below in their own language. Send the table together so they can finish the form without asking what to type. Read the public values from `application_fields` in the output of `open`. Replace the Primary format placeholder with the exact generated value. If running in the foreground, direct the user to its Copy button instead. Never substitute an example ID or suggest changing an existing app's Primary format.
+
+> Click **Connect Onshape**. For an existing private app with both keys, check the Type and Redirect URLs, then choose **I already have keys**. For a new app, click **Open Developer settings** → **OAuth applications** → **Create new OAuth application**. Fill in the form as follows.
+>
+> | Onshape field | What to enter |
+> |---|---|
+> | Name | openVertex |
+> | Primary format | `<use the generated value from application_fields>` · Unique and permanent |
+> | Summary | Connect Codex on my Mac to inspect and model in Onshape. |
+> | Redirect URLs | `http://localhost:18339/callback` · Add this exact entry |
+> | Type | Connected Desktop App |
+> | OAuth URL | Leave blank for local setup |
+> | Supports collaboration | Leave unchecked |
+> | Permissions | Check document Read and Write for modeling. For inspection only, select document Read alone. Leave profile, deletion of documents and workspaces, purchases and sharing unchecked unless specifically needed. |
+>
+> Before clicking **Create application**, click **Next · Enter keys** in openVertex. Paste the one-time **OAuth secret key** into the masked field before closing Onshape’s dialog. Then open **Keys and secret** in the same app and copy the OAuth client identifier into **OAuth client ID**. Keep both values out of chat.
+
+If the user needs help with a field, ask for the label only. [Onshape's Developer settings reference](https://cad.onshape.com/help/Content/Plans/my_account_developer.htm) explains these options. Do not ask for a screenshot of the keys.
+
+### Credentials and browser approval
+
+Ask the user to click **Sign in with Onshape**, approve in the browser, and return to the Mac window. The browser confirms code receipt only. Wait for **Sign-in saved**. If sign-in fails with 401, check that both values came from the same app, including trailing equals signs. Never regenerate a secret automatically. If the callback fails, check the exact Redirect URLs entry and the desktop type.
+
+### Choose access and register
+
+- **choose_access** — Recommend **Allow full access** for new modeling setups. No URL or limit fields are needed. Explain that this enables all tools within the account and OAuth app’s permissions across documents, including raw API requests, transfers and authorized deletion. Access lasts until revoked with no automatic checkpoint, timer or local cap. Onshape quota applies. Let the user confirm.
+- **Restrict access** — Only when requested, guide them to copy a workspace Part Studio tab URL from their browser into **Part Studio URL**. Leave **Allow edits** off for inspection. Enabling it creates a workspace version before the first write per process. Suggest **25** for Maximum requests and **2** for Duration in hours unless the user specifies another budget. Retries count. Choose **Review access** and confirm. Preserve existing restrictions and ask before renewing expired or exhausted grants.
+- **register** — Tell them to click **Register onshape-pilot** and confirm once. This is openVertex’s connection name in Codex. Skip this when already registered. Other servers remain independent. Ask them to return to chat for local verification.
 
 When the user replies, run status and resume at the first unfinished step. If a saved sign-in is invalid, guide the user to **Change sign-in**. A successful account change revokes the previous grant.
 

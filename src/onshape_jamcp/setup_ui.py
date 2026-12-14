@@ -2,7 +2,9 @@
 
 import asyncio
 import json
+import os
 import queue
+import secrets
 import shutil
 import subprocess
 import sys
@@ -25,6 +27,23 @@ NAME = "onshape-pilot"
 ARGS = ["-I", "-m", "onshape_jamcp.desktop", "serve"]
 CALLBACK = "http://localhost:18339/callback"
 DEVELOPER = "https://cad.onshape.com/user/developer"
+
+
+def new_primary_format():
+    return "com.openvertex.local" + secrets.token_hex(6)
+
+
+def application_fields(primary_format):
+    """Public form values shared with the setup agent. Never include OAuth credentials."""
+    return {
+        "Name": "openVertex",
+        "Primary format": primary_format,
+        "Summary": "Connect Codex on my Mac to inspect and model in Onshape.",
+        "Redirect URLs": CALLBACK,
+        "Type": "Connected Desktop App",
+        "OAuth URL": "Leave blank",
+        "Supports collaboration": "Unchecked",
+    }
 
 
 def registration(install=False):
@@ -101,11 +120,12 @@ class Window:
         self.win, self.root, self.store = win, root, store
         self.db = Ledger(root / "usage.sqlite3")
         self.busy = False
+        self.primary_format = os.environ.get("OPENVERTEX_SETUP_FORMAT") or new_primary_format()
         self.connected = False
         self.reg = "Checking Codex…"
         win.title("openVertex  ·  Onshape for Codex")
         win.resizable(False, False)
-        self.panel = ttk.Frame(win, padding=(28, 20))
+        self.panel = ttk.Frame(win, padding=(28, 14))
         self.panel.pack(fill="both", expand=True)
         self.panel.columnconfigure(0, weight=1, minsize=520)
         self.home()
@@ -131,7 +151,7 @@ class Window:
         self.text(hint)
         self.notice = tk.StringVar()
 
-    def add(self, item, pad=4):
+    def add(self, item, pad=2):
         item.grid(row=self.row, column=0, sticky="ew", pady=pad)
         self.row += 1
         return item
@@ -225,6 +245,8 @@ class Window:
         self.text(
             "1    Onshape   ·   " + ("Sign-in saved" if self.connected else "Sign-in required"), 15
         )
+        if not self.connected:
+            self.text("Start here to create a private OAuth app or use an existing one.")
         self.actions(("Change sign-in" if self.connected else "Connect Onshape", self.login))
         self.text("2    Agent access", 15)
         if state.get("full"):
@@ -238,7 +260,10 @@ class Window:
                 f" requests left   ·   Expires {expiry}"
             )
         else:
-            self.text("Full access covers all accessible documents with no local cap or expiry.")
+            self.text(
+                "Choose full access for everyday modeling across documents, with no local cap "
+                "or expiry. Choose Restrict access for one Part Studio with limits."
+            )
         buttons = []
         if self.connected:
             if not state.get("full"):
@@ -250,9 +275,10 @@ class Window:
             self.actions(*buttons)
         self.text("3    Codex   ·   " + self.reg, 15)
         if self.reg == "Ready to register" and self.connected and state["active"]:
+            self.text("Register once to add openVertex to Codex under the name onshape-pilot.")
             self.actions(("Register onshape-pilot", self.install))
         elif self.reg == "Codex CLI missing":
-            self.text("Install the Codex CLI and reopen this window.")
+            self.text("Ask your agent to install the Codex CLI, then reopen setup.")
         elif self.reg == "Registered from another folder":
             self.text(
                 "Open the originally registered folder. This copy"
@@ -260,8 +286,8 @@ class Window:
             )
         if ready:
             self.text(
-                "After changes, restart the MCP connection. Ask"
-                " Codex to use only onshape-pilot and check usage_report."
+                "Return to chat and say “Verify openVertex locally.” If Codex cannot "
+                "see onshape-pilot, reconnect it in Codex settings or reopen Codex."
             )
         self.actions(("Refresh", self.refresh), ("Close", self.win.destroy))
         self.bottom()
@@ -279,7 +305,9 @@ class Window:
 
     def revoke(self):
         if messagebox.askyesno(
-            "Revoke access", "Stop future pilot calls for this grant? Your sign-in stays saved."
+            "Revoke access",
+            "Stop local access? Your sign-in stays saved. To revoke Onshape authorization too, "
+            "open My account → Applications in Onshape.",
         ):
             self.db.revoke()
             self.home()
@@ -300,24 +328,59 @@ class Window:
 
     def login(self):
         self.reset(
-            "Connect your OAuth app",
-            (
-                "Create a Connected Desktop App in Onshape"
-                " Developer settings. Leave OAuth URL blank."
-                " Select Read and Write for modeling. Include Delete only for deletion."
-            ),
+            "Create your private Onshape app",
+            "In Developer settings, open OAuth applications → Create new OAuth application. "
+            "If you already have an app, check its type and redirect URL, then use your keys.",
         )
         self.actions(
             ("Open Developer settings", lambda: webbrowser.open(DEVELOPER)),
-            ("Copy redirect URL", self.copy),
+            ("I already have keys", self.credentials),
         )
-        self.text(CALLBACK)
+        grid = self.add(ttk.Frame(self.panel))
+        grid.columnconfigure(1, weight=1)
+        for row, (label, value) in enumerate(application_fields(self.primary_format).items()):
+            ttk.Label(grid, text=label, font=("Helvetica Neue", 12, "bold")).grid(
+                row=row, column=0, sticky="w", padx=(0, 10), pady=2
+            )
+            ttk.Label(grid, text=value, wraplength=280, justify="left").grid(
+                row=row, column=1, sticky="w", pady=2
+            )
+            if label in {"Name", "Primary format", "Summary", "Redirect URLs"}:
+                ttk.Button(
+                    grid, text="Copy", width=6, command=lambda k=label, v=value: self.copy(k, v)
+                ).grid(row=row, column=2)
+        self.text("Keep the generated Primary format. It becomes permanent after creation.")
+        self.text("Permissions for modeling", 15)
         self.text(
-            "Use a unique, permanent primary format such as"
-            " com.yourname.cadmcp. Copy the secret when Onshape displays it."
+            "Check document Read and Write. For inspection only, "
+            "check Read alone. Leave profile, deletion, purchases and sharing off unless needed."
         )
+        self.text(
+            "Click Next here before you click Create application in Onshape. "
+            "Onshape shows the secret only once."
+        )
+        self.actions(("Next · Enter keys", self.credentials), ("Back", self.home))
+        self.bottom()
+
+    def credentials(self):
+        self.reset(
+            "Enter keys from the same OAuth app",
+            "In Onshape, click Create application if you are setting up a new app. "
+            "Paste both values here only. Keep them out of chat.",
+        )
+        self.text("1    Copy the secret before closing the Onshape dialog.", 15)
+        secret = self.field("OAuth secret key", hidden=True)
+        self.text("2    Open your app → Keys and secret. Copy the client identifier.", 15)
         cid = self.field("OAuth client ID")
-        secret = self.field("Client secret", hidden=True)
+        self.text(
+            "Keep any trailing = characters. Use the original values without quotes. "
+            "If you lost the secret, check your password manager before replacing it."
+        )
+        self.text("3    Sign in below and authorize in the browser.", 15)
+        self.text(
+            "Return here and wait for Sign-in saved. If macOS asks, allow Keychain "
+            "access for this setup."
+        )
 
         def go():
             pair = [cid.get().strip(), secret.get().strip()]
@@ -338,20 +401,21 @@ class Window:
                 lambda _: self.checked((True, self.reg)),
             )
 
-        self.actions(("Sign in with Onshape", go), ("Back", self.home))
+        self.actions(("Sign in with Onshape", go), ("Back to app settings", self.login))
         self.bottom()
 
-    def copy(self):
+    def copy(self, label, value):
         self.win.clipboard_clear()
-        self.win.clipboard_append(CALLBACK)
-        self.notice.set("Redirect URL copied.")
+        self.win.clipboard_append(value)
+        self.notice.set(f"{label} copied. Paste into the matching Onshape field.")
 
     def grant(self):
         s = self.db.status()
         self.reset(
             "Choose a Part Studio",
             (
-                "Grant access to one workspace tab. Saving a new"
+                "Open the Part Studio in a workspace and copy the browser URL. "
+                "Version links cannot be edited. Saving a new"
                 " grant replaces the current grant and starts a new local request budget."
             ),
         )
@@ -368,8 +432,8 @@ class Window:
             "Read only by default. Editing creates a version"
             " of every tab in the workspace once per editing process."
         )
-        cap = self.field("Maximum requests", "25")
-        hours = self.field("Duration in hours", "2")
+        cap = self.field("Maximum requests · 1–2500, including failed calls and retries", "25")
+        hours = self.field("Duration in hours · 1–168, starting at confirmation", "2")
 
         def save():
             try:

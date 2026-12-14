@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import time
@@ -11,7 +12,7 @@ from pathlib import Path
 from mcp import Client, StdioServerParameters
 
 from .pilot import EDIT, READ, Ledger
-from .setup_ui import ARGS, registration
+from .setup_ui import ARGS, application_fields, new_primary_format, registration
 
 ROOT = Path.home() / "Library" / "Application Support" / "Onshape CAD Pilot"
 
@@ -90,16 +91,20 @@ def run(action):
             return state
         return asyncio.run(asyncio.wait_for(verify(), timeout=25))
     # Detach so the user can finish private sign-in after an agent turn ends.
+    primary_format = new_primary_format()
     process = subprocess.Popen(
         [sys.executable, "-I", "-m", "onshape_jamcp.setup_ui"],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
+        env={**os.environ, "OPENVERTEX_SETUP_FORMAT": primary_format},
     )
     time.sleep(1)
     if process.poll() is not None:
         raise RuntimeError("Window exited")
+    if state["next"] == "sign_in":
+        state["application_fields"] = application_fields(primary_format)
     return {**state, "window_started": True}
 
 

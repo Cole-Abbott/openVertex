@@ -300,14 +300,14 @@ class _CallbackHandler(BaseHTTPRequestHandler):
             self.server.outcome = {"code": query["code"]}
             self._reply(
                 200,
-                "Authorization code received. Return to Terminal to confirm sign-in completed.",
+                "Authorization code received. Return to openVertex and wait for Sign-in saved.",
             )
         else:
             self._reply(400, "Sign-in ignored: no authorization code.")
 
     def _reply(self, status: int, message: str) -> None:
         body = (
-            "<!doctype html><meta charset=utf-8><title>onshape-jamcp</title>"
+            "<!doctype html><meta charset=utf-8><title>openVertex · Onshape</title>"
             f"<body style='font-family:sans-serif;margin:3em'><p>{html.escape(message)}</p>"
         ).encode()
         self.send_response(status)
