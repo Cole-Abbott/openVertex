@@ -1,0 +1,39 @@
+name: Beta feedback
+description: Tell us where setup or your first modeling task got confusing.
+title: "[Beta] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: "This issue is public. Do not share credentials, screenshots of setup, callback URLs, document links, files or identifying details. [Report security issues privately](https://github.com/Cole-Abbott/openVertex/security/advisories/new)."
+  - type: dropdown
+    id: client
+    attributes:
+      label: Which client did you try?
+      options: [Codex, Claude Code, Cursor, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: How far did you get?
+      options:
+        - Finding the project or starting setup
+        - Creating a private OAuth app
+        - Authorizing in the browser
+        - Choosing access or registering the client
+        - Verified the local connection
+        - Inspected an Onshape document
+        - Created or edited a model
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What worked and what would you change?
+      description: Describe the first confusing step or the task you hoped to finish.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Rough setup time and local request count, if known
+      placeholder: "10 minutes, 3 requests"

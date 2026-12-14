@@ -375,7 +375,19 @@ def register(tool, app, pilot):
         from .tools.inspection import feature_summary, part_summary
 
         app.remember_elements(t.document_id, t.workspace_id, [tab])
-        return {**audit(tab, parts, tree), **feature_summary(tree), **part_summary(parts)}
+        return {
+            **audit(tab, parts, tree),
+            **feature_summary(tree),
+            **part_summary(parts),
+            "revision": tree.get("sourceMicroversion"),
+            "variables": [
+                {
+                    k: v[k]
+                    for k in ("name", "kind", "expression", "feature_id", "status", "configured_by")
+                }
+                for v in app.tree_variables(tree)
+            ],
+        }
 
 
 def audit(tab, parts, tree):

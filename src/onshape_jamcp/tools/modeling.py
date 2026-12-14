@@ -314,12 +314,17 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         if updates:
             if feature_id or parameters or name:
                 raise InputError("Use either `updates` or feature_id + parameters, not both.")
+            ids = [u.feature_id for u in updates]
+            if len(set(ids)) != len(ids):
+                raise InputError("List each feature once in `updates`.")
         elif not (feature_id and parameters):
             raise InputError("Give feature_id and parameters, or `updates`.")
         wid = await app.workspace(document_id, workspace_id)
         path = _features_path(document_id, wid, element_id)
         data = await app.client.get(path)
         by_feature = {f.get("featureId"): f for f in data.get("features") or []}
+        revision = data.get("sourceMicroversion")
+        guard = {"sourceMicroversion": revision, "rejectMicroversionSkew": True} if revision else {}
 
         def apply(feature_id: str, values: dict[str, Any]) -> tuple[dict, list[dict]]:
             feature = by_feature.get(feature_id)
@@ -343,9 +348,6 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             return feature, changed
 
         if updates:
-            ids = [u.feature_id for u in updates]
-            if len(set(ids)) != len(ids):
-                raise InputError("List each feature once in `updates`.")
             structs = []
             for u in updates:
                 _, changed = apply(u.feature_id, u.parameters)
@@ -357,6 +359,7 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
                 f"{path}/updates",
                 {
                     "btType": "BTUpdateFeaturesCall-1748",
+                    **guard,
                     "features": structs,
                     "updateSuppressionAttributes": False,
                 },
@@ -393,7 +396,7 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             )
         response = await app.client.post(
             f"{path}/featureid/{q(feature_id)}",
-            {"btType": "BTFeatureDefinitionCall-1406", "feature": feature},
+            {"btType": "BTFeatureDefinitionCall-1406", "feature": feature, **guard},
         )
         return features.summarize_feature_response(response)
 

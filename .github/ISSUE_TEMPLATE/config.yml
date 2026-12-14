@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/Cole-Abbott/openVertex/security/advisories/new
+    about: Use a private advisory for vulnerabilities or unexpected access.
+  - name: Beta setup and troubleshooting
+    url: https://github.com/Cole-Abbott/openVertex/blob/main/docs/beta.md
+    about: Start here for installation, first tests and removal.

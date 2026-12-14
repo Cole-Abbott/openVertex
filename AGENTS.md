@@ -4,6 +4,6 @@ When someone asks to set up openVertex for Onshape, follow [the agent setup guid
 
 When setup asks for sign-in, send the field table from section 3 of the guide with the actual generated Primary format from `application_fields`. Explain the permission checkboxes and where to paste the one-time secret before the user creates the app.
 
-For new setups guide the user to confirm full access unless they ask for restrictions. Keep existing Codex registrations, grants and budgets intact unless the user explicitly requests a change. Setup ends with a local MCP check. Do not call a CAD endpoint or edit a document to prove setup worked.
+Pass the chosen client (codex, claude or cursor) to every helper action. Use the selected client’s own registration and keep other connections intact. For new setups guide the user to confirm full access unless they ask for restrictions. Keep existing client registrations, grants and budgets intact unless the user explicitly requests a change. Setup ends with a local MCP check. Do not call a CAD endpoint or edit a document to prove setup worked.
 
 For code changes, run the relevant tests and verify both full and restricted grants. Never promote an expired or revoked grant to full access.

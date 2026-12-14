@@ -5,9 +5,6 @@ import json
 import os
 import queue
 import secrets
-import shutil
-import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -17,14 +14,13 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from . import oauth
+from .clients import CLIENTS, registration, selected
 from .config import Settings
 from .desktop import check_pair
 from .errors import InputError, JamcpError
 from .pilot import Ledger, Target
 
 ENTRY = ("Onshape CAD private beta", "oauth-client")
-NAME = "onshape-pilot"
-ARGS = ["-I", "-m", "onshape_jamcp.desktop", "serve"]
 CALLBACK = "http://localhost:18339/callback"
 DEVELOPER = "https://cad.onshape.com/user/developer"
 
@@ -38,36 +34,12 @@ def application_fields(primary_format):
     return {
         "Name": "openVertex",
         "Primary format": primary_format,
-        "Summary": "Connect Codex on my Mac to inspect and model in Onshape.",
+        "Summary": "Connect my local AI assistant to inspect and model in Onshape.",
         "Redirect URLs": CALLBACK,
         "Type": "Connected Desktop App",
         "OAuth URL": "Leave blank",
         "Supports collaboration": "Unchecked",
     }
-
-
-def registration(install=False):
-    cli = shutil.which("codex")
-    if not cli:
-        return "Codex CLI missing"
-
-    def run(*args):
-        return subprocess.run([cli, "mcp", *args], capture_output=True, text=True, timeout=10)
-
-    r = run("get", NAME, "--json")
-    if r.returncode:
-        if "No MCP server named" not in r.stderr:
-            return "Cannot read Codex settings"
-        if not install:
-            return "Ready to register"
-        if run("add", NAME, "--", sys.executable, *ARGS).returncode:
-            return "Registration failed"
-        return registration()
-    data = json.loads(r.stdout)
-    t = data.get("transport") or {}
-    if t.get("command") != sys.executable or t.get("args") != ARGS:
-        return "Registered from another folder"
-    return "Registered" if data.get("enabled") else "Disabled in Codex"
 
 
 def saved(store, root):
@@ -122,8 +94,9 @@ class Window:
         self.busy = False
         self.primary_format = os.environ.get("OPENVERTEX_SETUP_FORMAT") or new_primary_format()
         self.connected = False
-        self.reg = "Checking Codex…"
-        win.title("openVertex  ·  Onshape for Codex")
+        self.client = selected()
+        self.reg = "Checking settings…"
+        win.title("openVertex  ·  Onshape setup")
         win.resizable(False, False)
         self.panel = ttk.Frame(win, padding=(28, 14))
         self.panel.pack(fill="both", expand=True)
@@ -131,10 +104,16 @@ class Window:
         self.home()
         self.refresh()
 
+    def choose(self, key):
+        self.client = key
+        self.reg = "Checking settings…"
+        self.home()
+        self.refresh()
+
     def refresh(self):
         self.task(
-            "Checking saved sign-in and Codex settings…",
-            lambda: (saved(self.store, self.root), registration()),
+            "Checking saved sign-in and client settings…",
+            lambda: (saved(self.store, self.root), registration(client=self.client)),
             self.checked,
         )
 
@@ -209,7 +188,7 @@ class Window:
                 else:
                     msg = (
                         "Could not complete setup. Check macOS Keychain"
-                        " access and Codex CLI availability."
+                        " access and client installation."
                     )
                 q.put((False, msg))
 
@@ -228,6 +207,7 @@ class Window:
         self.win.after(100, poll)
 
     def home(self):
+        label = CLIENTS[self.client]
         state = self.db.status()
         ready = (
             self.connected
@@ -236,18 +216,28 @@ class Window:
             and state["remaining"] != 0
         )
         self.reset(
-            "Setup complete" if ready else "Connect Onshape to Codex",
+            "Setup complete" if ready else f"Connect Onshape to {label}",
             (
                 "Private OAuth requests count toward the app"
                 " owner’s allowance. Opening this window uses no Onshape API calls."
             ),
         )
+        self.actions(
+            *[
+                (("✓ " if key == self.client else "") + name, lambda k=key: self.choose(k))
+                for key, name in CLIENTS.items()
+            ]
+        )
+        self.text("Connected clients share this Mac’s sign-in, access and request count.")
         self.text(
             "1    Onshape   ·   " + ("Sign-in saved" if self.connected else "Sign-in required"), 15
         )
         if not self.connected:
             self.text("Start here to create a private OAuth app or use an existing one.")
-        self.actions(("Change sign-in" if self.connected else "Connect Onshape", self.login))
+        if self.connected:
+            self.actions(("Change sign-in", self.login), ("Sign out locally", self.sign_out))
+        else:
+            self.actions(("Connect Onshape", self.login))
         self.text("2    Agent access", 15)
         if state.get("full"):
             self.text(f"Full access until revoked   ·   {state['used']} requests used")
@@ -273,12 +263,12 @@ class Window:
             buttons.append(("Revoke access", self.revoke))
         if buttons:
             self.actions(*buttons)
-        self.text("3    Codex   ·   " + self.reg, 15)
+        self.text(f"3    {label}   ·   " + self.reg, 15)
         if self.reg == "Ready to register" and self.connected and state["active"]:
-            self.text("Register once to add openVertex to Codex under the name onshape-pilot.")
+            self.text(f"Register once to add openVertex to {label} as onshape-pilot.")
             self.actions(("Register onshape-pilot", self.install))
-        elif self.reg == "Codex CLI missing":
-            self.text("Ask your agent to install the Codex CLI, then reopen setup.")
+        elif self.reg.endswith("CLI missing"):
+            self.text(f"Ask your agent to locate the {label} CLI, then reopen setup.")
         elif self.reg == "Registered from another folder":
             self.text(
                 "Open the originally registered folder. This copy"
@@ -286,8 +276,8 @@ class Window:
             )
         if ready:
             self.text(
-                "Return to chat and say “Verify openVertex locally.” If Codex cannot "
-                "see onshape-pilot, reconnect it in Codex settings or reopen Codex."
+                f"Return to chat and say “Verify openVertex locally.” If {label} cannot "
+                f"see onshape-pilot, check MCP settings or reopen {label}."
             )
         self.actions(("Refresh", self.refresh), ("Close", self.win.destroy))
         self.bottom()
@@ -303,6 +293,24 @@ class Window:
             self.db.grant_full()
             self.home()
 
+    def sign_out(self):
+        if not messagebox.askyesno(
+            "Sign out on this Mac?",
+            "Revoke local access for all clients and remove the saved sign-in and Keychain pair? "
+            "Files and usage history remain. Revoke the app in Onshape → My account → "
+            "Applications to end remote authorization.",
+        ):
+            return
+
+        def clear():
+            self.db.revoke()
+            oauth.TokenStore(self.root / "oauth.json").delete()
+            if self.store.get_password(*ENTRY):
+                self.store.delete_password(*ENTRY)
+            return False, self.reg
+
+        self.task("Removing local credentials…", clear, self.checked)
+
     def revoke(self):
         if messagebox.askyesno(
             "Revoke access",
@@ -314,15 +322,15 @@ class Window:
 
     def install(self):
         if messagebox.askyesno(
-            "Register in Codex",
+            f"Register in {CLIENTS[self.client]}",
             (
-                "Add onshape-pilot to this Mac’s Codex"
+                f"Add onshape-pilot to this Mac’s {CLIENTS[self.client]}"
                 " configuration? This leaves other connections enabled."
             ),
         ):
             self.task(
                 "Registering…",
-                lambda: registration(True),
+                lambda: registration(True, self.client),
                 lambda result: self.checked((True, result)),
             )
 
@@ -394,7 +402,6 @@ class Window:
                 "A successful new sign-in will revoke the previous access grant. Continue?",
             ):
                 return
-            secret.set("")
             self.task(
                 "Authorize in your browser and return here. This can take up to five minutes.",
                 lambda: connect(self.root, self.db, self.store, pair),

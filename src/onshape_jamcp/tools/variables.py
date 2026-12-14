@@ -24,6 +24,34 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             "number": units.number_expression,
         }[kind]
 
+    def unchanged(current, expression):
+        if (
+            current
+            and not current["configured_by"]
+            and not current["by_option"]
+            and current["expression"] == expression
+        ):
+            return {
+                "variable": current["name"],
+                "expression": expression,
+                "feature_id": current["feature_id"],
+                "status": current["status"],
+                "created": False,
+                "unchanged": True,
+            }
+        return None
+
+    def unique_variables(rows, names):
+        found = {}
+        for v in rows:
+            name = v["name"]
+            if name in names and name in found:
+                raise InputError(
+                    f"Multiple definitions of {name}. Inspect the tree before editing."
+                )
+            found[name] = v
+        return found
+
     async def set_many(
         document_id: str,
         element_id: str,
@@ -34,11 +62,13 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         """Several variables with one read of the feature list: existing ones are changed by a
         single ``features/updates`` request (checked live: two variables, one request, the model
         followed); new ones are created one by one (Onshape cannot add features in bulk)."""
+        if not values:
+            raise InputError("Supply at least one variable.")
         for name in values:
             if not fs.is_identifier(name):
                 raise InputError(f"{name!r} is not a valid variable name (letters, digits, _).")
         wid = await app.workspace(document_id, workspace_id)
-        existing = {v["name"]: v for v in await app.variables(document_id, wid, element_id)}
+        existing = unique_variables(await app.variables(document_id, wid, element_id), values)
         base = features_path(document_id, wid, element_id)
         results: dict[str, dict[str, Any]] = {}
         updates, creates = [], []
@@ -46,6 +76,9 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             current = existing.get(name)
             own_kind = current["kind"].lower() if current else kind
             expression = expression_builder(own_kind)(value)
+            if same := unchanged(current, expression):
+                results[name] = same
+                continue
             (updates if current else creates).append((name, own_kind, expression, current))
         if updates:
             structs = [
@@ -204,9 +237,8 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         if (value is None) == (by_option is None):
             raise InputError("Give either `value` or `by_option` (not both, not neither).")
         wid = await app.workspace(document_id, workspace_id)
-        existing = next(
-            (v for v in await app.variables(document_id, wid, element_id) if v["name"] == name),
-            None,
+        existing = unique_variables(await app.variables(document_id, wid, element_id), {name}).get(
+            name
         )
         effective_kind = existing["kind"].lower() if existing else kind
         to_expression = expression_builder(effective_kind)
@@ -236,6 +268,8 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         else:
             assert value is not None
             expression = to_expression(value)
+            if same := unchanged(existing, expression):
+                return same
             replacement = features.quantity_param(value_parameter, expression)
 
         base = features_path(document_id, wid, element_id)

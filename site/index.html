@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>openVertex — Editable Onshape CAD with your AI assistant</title>
+<meta name="description" content="Connect Codex, Claude Code or Cursor to Onshape on macOS. Create editable CAD with native sketches, features and FeatureScript. Free, open-source GitHub beta.">
+<meta name="theme-color" content="#f8f9f4">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script src="catalog.js" defer></script><script src="app.js" defer></script></head>
+<body>
+<header><nav class="shell"><a class="brand" href="#"><img src="mark.svg" alt="" width="35" height="35">openVertex</a>
+<a class="wide" href="#tools">Tools</a><a class="wide" href="#access">Permissions</a><a class="wide" href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Feedback ↗</a>
+<a class="git" href="https://github.com/Cole-Abbott/openVertex">GitHub ↗</a></nav></header>
+<main class="shell">
+<section class="hero">
+<div class="intro"><div class="eyebrow"><i></i> GitHub beta &nbsp;/&nbsp; macOS</div>
+<h1>Ask for a part.<br><em>Keep the<br class="narrow"> feature&nbsp;tree.</em></h1>
+<p>Connect your AI assistant to Onshape. Build with native sketches, extrusions and holes, then edit the dimensions yourself.</p>
+<div class="actions"><a class="cta" href="#setup">Set up openVertex <span>↓</span></a><a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/beta.md">Beta guide ↗</a></div>
+<div class="micro">Free and open source &nbsp;·&nbsp; MIT license</div></div>
+<div class="demo">
+<div class="bar"><span><b>01</b> &nbsp; Bearing mount</span><button id="reset" aria-label="Reset model dimensions">↺ Reset</button></div>
+<svg id="drawing" viewBox="0 0 570 355" role="img" aria-label="Isometric drawing of a bearing mount with four bolt holes and adjustable center bore">
+<defs>
+<linearGradient id="face" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#f4fff8"/><stop offset="1" stop-color="#a0c8bc"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#436c63"/><stop offset=".12" stop-color="#89b0a6"/><stop offset=".24" stop-color="#b7d6cd"/><stop offset=".46" stop-color="#769d94"/><stop offset=".76" stop-color="#395f5b"/><stop offset="1" stop-color="#668f84"/></linearGradient>
+<linearGradient id="inside"><stop stop-color="#243f3b"/><stop offset=".4" stop-color="#45716a"/><stop offset="1" stop-color="#9bc0b5"/></linearGradient>
+<pattern id="grid" width="38" height="22" patternUnits="userSpaceOnUse"><path d="M0 0L38 22M0 22L38 0" stroke="#84bca8" stroke-opacity=".13" stroke-width=".7"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<g id="model"></g></svg>
+<div class="controls"><label for="bore">Bore diameter</label><input type="range" id="bore" min="16" max="36" step="2" value="28"><output for="bore">28 mm</output></div>
+<div class="caption">Interactive illustration &nbsp;·&nbsp; No Onshape calls</div>
+</div></section>
+<section id="setup" class="split"><div><div class="eyebrow">01 &nbsp;/&nbsp; Installation</div><h2>Start in your <br>assistant’s chat.</h2><p>Pick your Mac client, copy the prompt and paste it into a local agent with computer access. No Terminal commands to type.</p></div>
+<div class="box">
+<div class="tabs" role="group" aria-label="Choose your client"><button aria-pressed="true" data-key="codex">Codex</button><button aria-pressed="false" data-key="claude">Claude Code</button><button aria-pressed="false" data-key="cursor">Cursor</button></div>
+<p id="prompt" tabindex="0">Help me set up openVertex for Onshape using Codex on macOS. Follow https://github.com/Cole-Abbott/openVertex/blob/main/AGENTS.md and guide me through each screen. Keep credentials out of chat.</p>
+<button class="cta" id="copy">Copy setup prompt <span>⧉</span></button><span role="status" id="status"></span>
+</div></section>
+<ol class="steps">
+<li><b>Connect Onshape</b>Use your own private OAuth app. The agent walks you through the fields. Paste the keys only in the Mac window.</li>
+<li><b>Choose access</b>Full access covers all permitted documents. Choose restricted access to try one disposable Part Studio with a request limit.</li>
+<li><b>Verify locally</b>Register onshape-pilot and ask your agent to check the tools. The local check uses zero Onshape requests.</li>
+</ol>
+<section id="tools" class="split"><div><div class="eyebrow">02 &nbsp;/&nbsp; Tool library</div><h2>From sketch <br>to assembly.</h2><p>Explore the 51 tools in full mode. Select a name to see its parameters and examples on GitHub.</p></div>
+<div><input id="search" type="search" aria-label="Search tools" placeholder="Search by tool or category" maxlength="80"><div id="list"></div>
+<a class="more" href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/tools.md">Full tool reference ↗</a></div></section>
+<section id="access" class="split"><div><div class="eyebrow">03 &nbsp;/&nbsp; Before you model</div><h2>Your files. <br>Your choices.</h2><p>Start on a copy, keep tool approvals enabled and inspect the feature tree before relying on a design.</p></div>
+<div class="faq">
+<details open><summary>What can the agent change?</summary><p>Full access lasts until revoked. It permits edits, FeatureScript, file transfers and raw API requests, including deletion where authorized. There is no automatic checkpoint in full mode. All connected clients share the same local grant.</p></details>
+<details><summary>Where does my data go?</summary><p>The local server talks directly to Onshape. Your assistant may send CAD data and images to its AI provider. The setup site never needs your credentials. <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/data.md">Read the privacy guide ↗</a></p></details>
+<details><summary>What counts toward my quota?</summary><p>Your private app uses its owner’s Onshape allowance. One modeling action can use several requests. Ask for usage_report to see local attempts. Check Onshape for your official balance.</p></details>
+<details><summary>What does the beta cost?</summary><p>openVertex is free. You need an Onshape account with Developer settings, a Mac, and a supported local AI client. Your Onshape or AI plan may have its own costs. This beta is distributed through GitHub.</p></details>
+</div></section>
+<section class="feedback"><h2>How did the first part go?</h2><p>Share your setup experience or report a modeling issue. GitHub reports are public. Leave out keys, document links and confidential designs.</p><a class="cta" href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Give beta feedback <span>↗</span></a></section>
+</main>
+<footer class="shell"><a class="brand" href="#"><img src="mark.svg" alt="" width="28" height="28">openVertex</a><small>Independent open-source project. No affiliation with Onshape or AI providers.</small><a href="https://github.com/Cole-Abbott/openVertex/security">Security ↗</a></footer>
+</body></html>

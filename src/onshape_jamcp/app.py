@@ -265,6 +265,10 @@ class App:
         data = await self.client.get(
             f"/partstudios/d/{q(document_id)}/w/{q(workspace_id)}/e/{q(element_id)}/features"
         )
+        return self.tree_variables(data)
+
+    @staticmethod
+    def tree_variables(data):
         found = []
         for feature in data.get("features") or []:
             if feature.get("featureType") != "assignVariable":
@@ -284,6 +288,9 @@ class App:
                     "configured_by": value.get("configurationParameterId"),
                     "by_option": configured or None,
                     "feature_id": feature.get("featureId"),
+                    "status": (
+                        (data.get("featureStates") or {}).get(feature.get("featureId")) or {}
+                    ).get("featureStatus", "UNKNOWN"),
                     "feature": feature,
                 }
             )

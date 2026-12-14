@@ -1,0 +1,32 @@
+name: Report a bug
+description: Reproduce an installation, connection, modeling or quota problem.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Public issue. Use a generic example. No logs, credentials, callback URLs, document links, identifiers, personal paths or private CAD. [Report vulnerabilities privately](https://github.com/Cole-Abbott/openVertex/security/advisories/new)."
+  - type: input
+    attributes:
+      label: macOS, client and openVertex versions
+      placeholder: "macOS version, Claude Code version, v0.2.0-beta.1"
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Access mode
+      options: [Full, Restricted read, Restricted edit, Not connected yet]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How can we reproduce it on a blank document?
+      description: Include the tool name and a sanitized example prompt if relevant.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What did you expect and what happened?
+      description: Summarize errors in your own words. If a write might have succeeded, inspect the feature tree before trying again.
+    validations:
+      required: true

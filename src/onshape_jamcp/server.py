@@ -58,7 +58,7 @@ add_mate: check the positions it returns - an accepted mate is not proof it move
 anything) and CONFIGURATIONS (set_configuration_input, set_variable by_option, \
 then pass configuration to get_part_properties / capture_screenshot). \
 Fewer requests: set many variables with set_variable(variables={...}) and change several \
-features with update_feature(updates=[...]) - each is one Onshape request however many. \
+features with update_feature(updates=[...]). Existing values share a read and a batch write. \
 Onshape limits each endpoint per day: avoid needless list_features calls and read a 429 \
 message that says "daily limit" as "stop retrying".
 Never guess IDs - read them from tool results."""
@@ -88,7 +88,8 @@ def build_server(
             "Full access within OAuth permissions. Start with usage_report (local). "
             "Use IDs from supplied workspace links directly. Only access requested designs. "
             "Avoid redundant reads. For handoff use studio_audit with all three IDs instead "
-            "of separate part and feature lists. No automatic version in full mode. "
+            "of separate part and feature lists. It also returns variable expressions. "
+            "No automatic version in full mode. "
             "Never retry uncertain writes blindly. Confirm destructive actions. "
         ) + INSTRUCTIONS
     mcp = MCPServer(

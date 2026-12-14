@@ -32,3 +32,5 @@ oauth.json
 *.step
 *.stp
 *.stl
+
+/site/.vercel/

@@ -6,6 +6,7 @@ uv run python scripts/gen_tools_doc.py --check   # exit 1 if the file is stale (
 
 import argparse
 import asyncio
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -182,7 +183,14 @@ def render(tools: list[Any]) -> str:
             badge = "🔍" if ann and ann.read_only_hint else "✏️"
             if ann and ann.destructive_hint:
                 badge = "✏️ ⚠️"
-            out += [f"### `{name}` {badge}", "", " ".join(tool.description.split()), ""]
+            out += [
+                f'<a id="tool-{name}"></a>',
+                "",
+                f"### `{name}` {badge}",
+                "",
+                " ".join(tool.description.split()),
+                "",
+            ]
             schema = tool.input_schema
             props = schema.get("properties", {})
             required = set(schema.get("required", []))
@@ -227,7 +235,12 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="fail if docs/tools.md is stale")
     args = parser.parse_args()
     text = asyncio.run(generate())
+    catalog = OUTPUT.parent.parent / "site" / "catalog.js"
+    groups = {title: names for title, _, names in GROUPS}
+    script = "const catalog = " + json.dumps(groups, indent=2) + ";\n"
     if args.check:
+        if not catalog.exists() or catalog.read_text() != script:
+            raise SystemExit("Regenerate site/catalog.js using scripts/gen_tools_doc.py")
         current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
         if current.replace("\r\n", "\n") != text:
             print("docs/tools.md is out of date. Run: uv run python scripts/gen_tools_doc.py")
@@ -236,6 +249,7 @@ def main() -> None:
         return
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(text, encoding="utf-8", newline="\n")
+    catalog.write_text(script)
     print(f"Wrote {OUTPUT} ({len(text.splitlines())} lines)")
 
 

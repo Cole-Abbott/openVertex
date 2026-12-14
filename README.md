@@ -1,18 +1,20 @@
 # openVertex
 
-Use Codex on your Mac to inspect and edit native Onshape features. Give the assistant a document link or name and keep editing the resulting model in Onshape.
+Use Codex, Claude Code or Cursor on your Mac to inspect and edit native Onshape features. Give the assistant a document link or name and keep editing the resulting model in Onshape.
 
-**v0.1.0 · macOS beta · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
+**v0.2.0-beta.1 · macOS · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
+
+[Beta walkthrough](docs/beta.md) · [Client support](docs/clients.md) · [Give feedback](https://github.com/Cole-Abbott/openVertex/issues/new/choose) · [Report security issues privately](SECURITY.md)
 
 ## Set up with your agent
 
-Ask Codex on your Mac to set it up. Include the repository link if your agent has not seen openVertex before.
+[Choose your client and copy the setup prompt](https://openvertex.coleabbott.xyz/#setup) or paste this into your local agent.
 
 > Help me set up openVertex for Onshape. Follow https://github.com/Cole-Abbott/openVertex/blob/main/AGENTS.md and handle the installation for me.
 
 [Agent instructions](AGENTS.md) · [Step-by-step setup for agents](docs/agent-setup.md) · [Manual setup](docs/pilot.md)
 
-Your local agent handles the download, dependencies and connection check. **You never need to type a Terminal command.** You create or select a private OAuth app, enter the credentials in the Mac window, approve access and confirm Codex registration. Keep credentials out of chat.
+Your local agent handles the download, dependencies and connection check. **You never need to type a Terminal command.** You create or select a private OAuth app, enter the credentials in the Mac window, approve access and confirm client registration. Keep credentials out of chat.
 
 **Full access is the default for new setups.** Select **Allow full access** once. All 51 tools are available across documents within your OAuth and Onshape permissions until revoked. There is no local timer, request cap or automatic version checkpoint. This includes raw API calls, file transfers and potentially destructive edits. Existing grants stay unchanged until you choose a new one.
 
@@ -35,7 +37,7 @@ Try a free local check first.
 
 - Share a workspace tab link when you know the target. The agent can use its IDs directly.
 - Use studio_audit for a combined part list, feature tree and modeling review in three calls. Verify sketch constraints in Onshape. The audit cannot prove full definition.
-- Group variable changes with set_variable and feature edits with update_feature. Check usage_report locally before and after a task.
+- Repeated identical variable expressions skip redundant writes. Group variable changes with set_variable and feature edits with update_feature. Check usage_report locally before and after a task.
 
 ## Limits and privacy
 

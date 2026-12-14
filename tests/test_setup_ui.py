@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from onshape_jamcp import clients
 from onshape_jamcp import setup_ui as ui
 from onshape_jamcp.errors import ConfigError, InputError
 
@@ -55,7 +56,7 @@ def test_rejected_login_preserves_grant(tmp_path, monkeypatch):
 @pytest.mark.parametrize("conflict", [True, False])
 def test_registration(conflict, monkeypatch):
     calls = []
-    monkeypatch.setattr(ui.shutil, "which", lambda name: "codex")
+    monkeypatch.setattr(clients.shutil, "which", lambda name: "codex")
 
     def run(args, **kwargs):
         calls.append(args[2])
@@ -69,14 +70,14 @@ def test_registration(conflict, monkeypatch):
                 {
                     "enabled": True,
                     "transport": {
-                        "command": "other" if conflict else ui.sys.executable,
-                        "args": ui.ARGS,
+                        "command": "other" if conflict else clients.sys.executable,
+                        "args": clients.ARGS,
                     },
                 }
             ),
         )
 
-    monkeypatch.setattr(ui.subprocess, "run", run)
+    monkeypatch.setattr(clients.subprocess, "run", run)
     if conflict:
         assert "another folder" in ui.registration(True)
         assert calls == ["get"]

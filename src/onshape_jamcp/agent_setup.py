@@ -11,8 +11,9 @@ from pathlib import Path
 
 from mcp import Client, StdioServerParameters
 
+from .clients import ARGS, registration, selected
 from .pilot import EDIT, READ, Ledger
-from .setup_ui import ARGS, application_fields, new_primary_format, registration
+from .setup_ui import application_fields, new_primary_format
 
 ROOT = Path.home() / "Library" / "Application Support" / "Onshape CAD Pilot"
 
@@ -22,12 +23,7 @@ def status(root):
     grant = Ledger(db).status() if db.is_file() else {"active": False}
     reg = registration()
     token = (root / "oauth.json").is_file()
-    if reg in (
-        "Registered from another folder",
-        "Disabled in Codex",
-        "Cannot read Codex settings",
-        "Codex CLI missing",
-    ):
+    if reg not in ("Registered", "Ready to register"):
         step = "resolve_registration"
     elif not token:
         step = "sign_in"
@@ -38,6 +34,7 @@ def status(root):
     else:
         step = "verify"
     return {
+        "client": selected(),
         "registration": reg,
         "token_file_present": token,
         "grant_active": grant["active"],

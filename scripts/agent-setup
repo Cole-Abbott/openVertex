@@ -7,24 +7,33 @@ if [[ "$(uname -s)" != Darwin ]]; then
   print -u2 'openVertex setup requires a local macOS desktop session.'
   exit 2
 fi
+export OPENVERTEX_CLIENT="${2:-${OPENVERTEX_CLIENT:-codex}}"
+case "$OPENVERTEX_CLIENT" in
+  codex|claude|cursor) ;;
+  *) print -u2 'Choose codex, claude or cursor.'; exit 2 ;;
+esac
 case "${1:-check}" in
   check)
-    for bin in uv codex brew npm; do
+    for bin in uv codex claude cursor brew npm; do
       if command -v "$bin" >/dev/null; then print "$bin: present"; else print "$bin: missing"; fi
     done
     if [[ -x .venv/bin/python ]]; then print 'environment: present'; else print 'environment: missing'; fi
     ;;
   prepare)
     command -v uv >/dev/null || { print -u2 'uv missing'; exit 2; }
-    command -v codex >/dev/null || { print -u2 'Codex CLI missing'; exit 2; }
+
     export UV_PROJECT_ENVIRONMENT="$PWD/.venv"
     uv sync --frozen --no-dev --inexact --managed-python --python 3.12
     .venv/bin/python -I -m onshape_jamcp.agent_setup status
+    ;;
+  config)
+    [[ -x .venv/bin/python ]] || { print -u2 'Run prepare first.'; exit 2; }
+    exec .venv/bin/python -I -c 'from onshape_jamcp.clients import NAME,server_config; import json; print(json.dumps({"mcpServers": {NAME:server_config()}},indent=2))'
     ;;
   status|open|verify)
     [[ -x .venv/bin/python ]] || { print -u2 'Run prepare first.'; exit 2; }
     if [[ "$1" == verify ]]; then exec 2>/dev/null; fi
     exec .venv/bin/python -I -m onshape_jamcp.agent_setup "$1"
     ;;
-  *) print -u2 'Expected check, prepare, status, open or verify.'; exit 2 ;;
+  *) print -u2 'Expected check, prepare, status, config, open or verify.'; exit 2 ;;
 esac

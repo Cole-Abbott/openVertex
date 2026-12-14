@@ -171,7 +171,7 @@ async def request_tokens(
         if form.get("grant_type") == "refresh_token":
             raise ConfigError(
                 f"Onshape rejected the stored sign-in ({reason}); it was probably revoked or "
-                "expired. Run `onshape-jamcp auth login` again."
+                "expired. Choose Change sign-in in openVertex (CLI users can use auth login)."
             )
         raise ConfigError(f"Onshape refused the OAuth sign-in ({reason}).")
 
@@ -192,12 +192,19 @@ async def request_tokens(
 
 def _describe_rejection(response: httpx.Response, body: Any) -> str:
     """HTTP status plus the OAuth error fields - never the request, which holds the secret."""
-    parts = [f"HTTP {response.status_code}"]
-    if isinstance(body, dict):
-        for key in ("error", "error_description"):
-            if body.get(key):
-                parts.append(str(body[key])[:200])
-    return ": ".join(parts)
+    reason = body.get("error") if isinstance(body, dict) else None
+    if reason in (
+        "invalid_grant",
+        "invalid_client",
+        "unauthorized_client",
+        "invalid_request",
+        "access_denied",
+        "invalid_scope",
+        "temporarily_unavailable",
+        "server_error",
+    ):
+        return f"HTTP {response.status_code}: {reason}"
+    return f"HTTP {response.status_code}"
 
 
 class OAuthSession:

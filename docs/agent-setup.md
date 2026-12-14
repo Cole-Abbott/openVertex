@@ -2,11 +2,15 @@
 
 This guide is for the agent doing the installation. **Run the commands yourself.** Guide the user one screen at a time, preserve progress across turns and report any blocker in plain language. Never ask them to open Terminal. No Onshape API calls are needed.
 
+## Select the client first
+
+Use the client requested by the user or the one running the chat. If unclear, ask which to connect. Use `codex`, `claude` (Claude Code) or `cursor` in place of CLIENT in every command below. Use the same argument on later turns. Never install Codex for a different client. [Client-specific notes](clients.md) cover manual stdio configuration. All clients share one local grant. Explain this before adding another client.
+
 ## 1. Establish the install location
 
 Use a local macOS session with shell, desktop and browser access. For a remote-only agent, explain that setup must be completed by a local agent, and give the user the repository link to open on their Mac. Respect machine permissions and installer approvals.
 
-The canonical repository is https://github.com/Cole-Abbott/openVertex. Review the source and setup scripts before executing. Reuse an existing trusted checkout at a permanent path. Check for an existing onshape-pilot registration first if Codex is installed. Filter the output before displaying it, for example with `codex mcp get onshape-pilot --json | plutil -extract transport.command raw -o - -`. Never display the full settings or environment. If it belongs to another trusted installation, use that installation. Never overwrite a conflicting registration, change access, or reset an existing budget automatically.
+The canonical repository is https://github.com/Cole-Abbott/openVertex. Review the source and setup scripts before executing. Reuse an existing trusted checkout at a permanent path. Check for an existing onshape-pilot registration first in the selected client. For Codex, filter the output before displaying it, for example with `codex mcp get onshape-pilot --json | plutil -extract transport.command raw -o - -`. For Claude Code and Cursor rely on the helper’s registration status. Never display the full settings or environment. If it belongs to another trusted installation, use that installation. Never overwrite a conflicting registration, change access, or reset an existing budget automatically.
 
 For a new installation, use a persistent user-owned location. Do not replace an existing folder. If Git is missing, download the official GitHub source ZIP, verify its origin and extract it using macOS tools instead of requiring command line developer tools.
 
@@ -15,20 +19,20 @@ dest="$HOME/Library/Application Support/openVertex/source"
 mkdir -p "$(dirname "$dest")"
 git clone https://github.com/Cole-Abbott/openVertex.git "$dest"
 cd "$dest"
-zsh scripts/agent-setup check
+zsh scripts/agent-setup check CLIENT
 ```
 
 Use the repo root as the working directory for every following step. Reuse a registered installation even if the current chat opened a different clone. If the registered copy predates the helper, explain the conflict before upgrading or changing its registration.
 
 ## 2. Prepare the local environment
 
-Run `zsh scripts/agent-setup check`. First check common install locations if PATH is incomplete. Install only missing dependencies with the user's software-install permissions. With Homebrew, use `brew install uv` and `brew install --cask codex` as needed. Without Homebrew, follow [Astral's official uv installation instructions](https://docs.astral.sh/uv/getting-started/installation/) and [OpenAI's Codex CLI installation instructions](https://developers.openai.com/codex/cli/). If npm is available, `npm install --prefix "$HOME/.local" --global @openai/codex` supports a user-local install. Avoid sudo and unreviewed install scripts. If the OS asks for approval, have the user handle only the system prompt.
+Run `zsh scripts/agent-setup check CLIENT`. First check common install locations if PATH is incomplete. Install only missing dependencies with the user's software-install permissions. For Cursor, only the installed desktop application and uv are needed. For Claude Code, locate the installed claude CLI or use [the official installer](https://code.claude.com/docs/en/setup). For Codex with Homebrew, use `brew install uv` and `brew install --cask codex` as needed. Without Homebrew, follow [Astral's official uv installation instructions](https://docs.astral.sh/uv/getting-started/installation/) and, for Codex only, [OpenAI's Codex CLI installation instructions](https://developers.openai.com/codex/cli/). For Codex if npm is available, `npm install --prefix "$HOME/.local" --global @openai/codex` supports a user-local install. Avoid sudo and unreviewed install scripts. If the OS asks for approval, have the user handle only the system prompt.
 
-Run `zsh scripts/agent-setup prepare` to install the locked runtime in the checkout and check local state. Use `zsh scripts/agent-setup status` on later turns. These commands do not make Onshape requests. Do not open the credentials file or query Keychain directly. Use only the helper's redacted fields.
+Run `zsh scripts/agent-setup prepare CLIENT` to install the locked runtime in the checkout and check local state. Use `zsh scripts/agent-setup status CLIENT` on later turns. These commands do not make Onshape requests. Do not open the credentials file or query Keychain directly. Use only the helper's redacted fields.
 
 - **verify** — Skip sign-in and grants. Proceed to step 4.
-- **resolve_registration** — Fix missing dependencies, resolve disabled connections through Codex settings with the user, or locate the existing checkout. Never remove a registration to work around a conflict.
-- **sign_in**, **choose_access**, **register** — Run `zsh scripts/agent-setup open` once. Confirm the user sees the window. If the host closes detached processes, launch `.venv/bin/python -I -m onshape_jamcp.setup_ui` in a persistent foreground tool session with GUI permission. The agent runs this too.
+- **resolve_registration** — Fix missing dependencies, resolve disabled connections in the selected client with the user, or locate the existing checkout. Never remove a registration to work around a conflict.
+- **sign_in**, **choose_access**, **register** — Run `zsh scripts/agent-setup open CLIENT` once. Confirm the user sees the window. If the host closes detached processes, launch `OPENVERTEX_CLIENT=CLIENT .venv/bin/python -I -m onshape_jamcp.setup_ui` in a persistent foreground tool session with GUI permission. The agent runs this too.
 
 ## 3. Guide the user through the private steps
 
@@ -44,7 +48,7 @@ When `next` is `sign_in`, **include the actual field values in your first chat m
 > |---|---|
 > | Name | openVertex |
 > | Primary format | `<use the generated value from application_fields>` · Unique and permanent |
-> | Summary | Connect Codex on my Mac to inspect and model in Onshape. |
+> | Summary | Connect my local AI assistant to inspect and model in Onshape. |
 > | Redirect URLs | `http://localhost:18339/callback` · Add this exact entry |
 > | Type | Connected Desktop App |
 > | OAuth URL | Leave blank for local setup |
@@ -63,12 +67,12 @@ Ask the user to click **Sign in with Onshape**, approve in the browser, and retu
 
 - **choose_access** — Recommend **Allow full access** for new modeling setups. No URL or limit fields are needed. Explain that this enables all tools within the account and OAuth app’s permissions across documents, including raw API requests, transfers and authorized deletion. Access lasts until revoked with no automatic checkpoint, timer or local cap. Onshape quota applies. Let the user confirm.
 - **Restrict access** — Only when requested, guide them to copy a workspace Part Studio tab URL from their browser into **Part Studio URL**. Leave **Allow edits** off for inspection. Enabling it creates a workspace version before the first write per process. Suggest **25** for Maximum requests and **2** for Duration in hours unless the user specifies another budget. Retries count. Choose **Review access** and confirm. Preserve existing restrictions and ask before renewing expired or exhausted grants.
-- **register** — Tell them to click **Register onshape-pilot** and confirm once. This is openVertex’s connection name in Codex. Skip this when already registered. Other servers remain independent. Ask them to return to chat for local verification.
+- **register** — Tell them to click **Register onshape-pilot** and confirm once. This is openVertex’s connection name in the selected client. Skip this when already registered. Other servers remain independent. Ask them to return to chat for local verification.
 
 When the user replies, run status and resume at the first unfinished step. If a saved sign-in is invalid, guide the user to **Change sign-in**. A successful account change revokes the previous grant.
 
 ## 4. Verify without spending quota
 
-Run `zsh scripts/agent-setup verify`. It opens a fresh desktop stdio session, checks the tool inventory and calls only the local usage_report. A verified result shows local_mcp, mode and remaining requests. Report these. A null remaining count means no local cap. Never claim unlimited Onshape API usage. If verification fails, check status again. If status still says verify, reopen the window to check for missing Keychain access or a missing sign-in. A local check cannot prove the token still works against Onshape. Never report a live check unless one actually ran.
+Run `zsh scripts/agent-setup verify CLIENT`. It opens a fresh desktop stdio session, checks the tool inventory and calls only the local usage_report. A verified result shows local_mcp, mode and remaining requests. Report these. A null remaining count means no local cap. Never claim unlimited Onshape API usage. If verification fails, check status again. If status still says verify, reopen the window to check for missing Keychain access or a missing sign-in. A local check cannot prove the token still works against Onshape. Never report a live check unless one actually ran.
 
-If the chat already exposes onshape-pilot, also check its usage_report. For a stale or missing connection, guide the user to reconnect in Codex settings or reopen Codex. Do not terminate their session yourself. If the user wants a live check, explain its quota cost and use the approved studio only. Never bypass an existing restriction by switching servers.
+If the chat already exposes onshape-pilot, also check its usage_report. For a stale or missing connection, guide the user to reconnect in their client’s MCP settings or reopen the app. Do not terminate their session yourself. If the user wants a live check, explain its quota cost and use the approved studio only. Never bypass an existing restriction by switching servers.

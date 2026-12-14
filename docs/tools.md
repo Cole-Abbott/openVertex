@@ -11,17 +11,23 @@ Legend: 🔍 read-only · ✏️ modifies a document · ⚠️ destructive.
 
 Check the grant before modeling.
 
+<a id="tool-usage_report"></a>
+
 ### `usage_report` 🔍
 
 Show access mode, local attempts, optional limits and checkpoint. No API call. Counts successful and failed REST attempts from this pilot only, not Onshape billing.
 
 _No parameters._
 
+<a id="tool-get_settings"></a>
+
 ### `get_settings` 🔍
 
 Show this server's active settings: the unit system every length uses (metric = mm by default, or imperial = inches), whether screenshots are sent to you for visual review, read-only mode, and the Onshape API target. Never reveals API keys. Call this first so you know which unit to use for lengths.
 
 _No parameters._
+
+<a id="tool-studio_audit"></a>
 
 ### `studio_audit` 🔍
 
@@ -33,6 +39,8 @@ Return parts and feature tree with naming, regeneration and sketch checks in thr
 | `workspace_id` | string | no |  |
 | `element_id` | string | no |  |
 
+<a id="tool-whoami"></a>
+
 ### `whoami` 🔍
 
 Check that the configured credentials (API keys or OAuth sign-in) really work, by asking Onshape which account they belong to: returns connected, user_id, name and the base_url in use. Use it first in a session or whenever another tool answers 401, and to tell a wrong key from a wrong document ID. Read-only, one request, nothing is changed. Onshape answers 200 with an empty body to credentials it does not recognise, so this call treats that "anonymous" reply as a failure and explains how to fix the keys. It does not show which permissions (read / write / delete) the key has - a 403 from a modeling tool means the key lacks the write scope. For this server's own settings use `get_settings`.
@@ -42,6 +50,8 @@ _No parameters._
 ## Documents
 
 Find or create documents and tabs.
+
+<a id="tool-list_documents"></a>
 
 ### `list_documents` 🔍
 
@@ -55,6 +65,8 @@ Find Onshape documents: returns each one's document_id (every other tool needs i
 | `limit` | integer | no | Page size (Onshape allows at most 20). Default: `20`. |
 | `offset` | integer | no | Skip this many results (paging). Default: `0`. |
 
+<a id="tool-get_document"></a>
+
 ### `get_document` 🔍
 
 Describe one document: its main workspace ID and every element (tab) in it - Part Studios, Assemblies, Drawings, imported files - with their element IDs and types. A tab flagged has_default_name still carries Onshape's placeholder name: rename it with `rename` to say what it holds.
@@ -63,6 +75,8 @@ Describe one document: its main workspace ID and every element (tab) in it - Par
 |---|---|---|---|
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-create_document"></a>
 
 ### `create_document` ✏️
 
@@ -73,6 +87,8 @@ Create a new, empty-looking Onshape document in the user's account and return it
 | `name` | string | yes | Document name. |
 | `description` | string | no | Optional description. |
 | `public` | boolean | no | Make the document visible to everyone. Leave false unless the user's plan requires it: Onshape's FREE plan can only create public documents (the call then fails and tells you to retry with public=true - only do that after the user agrees). Default: `False`. |
+
+<a id="tool-create_element"></a>
 
 ### `create_element` ✏️
 
@@ -89,6 +105,8 @@ Add a new tab to a document and return its element_id, name and kind: a Part Stu
 
 Inspect and edit assemblies and configuration inputs.
 
+<a id="tool-get_assembly"></a>
+
 ### `get_assembly` 🔍
 
 Read an Assembly tab: what it contains, where everything sits and what is mated. Call it before changing an assembly (to get the instance IDs `add_mate` needs after `insert_instance`) and after `add_mate` to confirm a part really moved - an accepted mate is not proof. Read-only, one request, nothing is changed. It returns `instances` (instance_id, name and suppressed; for an inserted single part also type 'Part' and the part_id and element_id of its source - an instance of a whole Part Studio carries only its id and name, so those fields are then absent), `placements` (the instance `path`, `fixed`, and `position`: the translation of its origin in the configured length unit - rotation is not reported) and `mates` (feature_id, name, type, suppressed). An empty assembly gives empty lists. For the parts of a Part Studio use `list_parts`; for the tabs of a document use `get_document`; for volume or size use `get_part_properties` on the Part Studio.
@@ -98,6 +116,8 @@ Read an Assembly tab: what it contains, where everything sits and what is mated.
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `element_id` | string | yes | Element ID of the ASSEMBLY tab (from get_document, type ASSEMBLY). For a Part Studio use list_parts instead. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-insert_instance"></a>
 
 ### `insert_instance` ✏️
 
@@ -113,6 +133,8 @@ Insert a part (or a whole Part Studio) into an Assembly and return the new insta
 | `configuration` | object | no | Variant of a configured Part Studio to insert, e.g. {'Size': 'M18'}. |
 | `fixed` | boolean | no | Ground the instance (it cannot move). Usually the first one. Default: `False`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-add_mate"></a>
 
 ### `add_mate` ✏️
 
@@ -130,6 +152,8 @@ Join two part instances of an Assembly with a mate. Pick a spot on each: for a n
 | `offset` | array of number \| string | no | [x, y, z] offset between the connectors, in the configured length unit (strings may carry units). |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-get_configuration"></a>
+
 ### `get_configuration` 🔍
 
 List the configuration inputs of a Part Studio (for example a 'Size' list with M10 and M18, or a 'Length'), with their options and defaults. Names are the labels shown in Onshape; for an input made in Onshape's UI the generated `id` (and `option_ids`) are shown beside them. Other tools take a `configuration` such as {"Size": "M18"} (labels or IDs) to measure or look at one variant.
@@ -139,6 +163,8 @@ List the configuration inputs of a Part Studio (for example a 'Size' list with M
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-set_configuration_input"></a>
 
 ### `set_configuration_input` ✏️
 
@@ -160,6 +186,8 @@ Add a configuration input to a Part Studio, or replace the input of the same nam
 
 Create reusable tools and manage versions.
 
+<a id="tool-create_feature_studio"></a>
+
 ### `create_feature_studio` ✏️
 
 Create a new editable Feature Studio tab for a reusable custom tool.
@@ -170,6 +198,8 @@ Create a new editable Feature Studio tab for a reusable custom tool.
 | `workspace_id` | string | yes |  |
 | `name` | string | yes |  |
 
+<a id="tool-read_feature_studio"></a>
+
 ### `read_feature_studio` 🔍
 
 Read the current source, language version metadata and sourceMicroversion before editing.
@@ -179,6 +209,8 @@ Read the current source, language version metadata and sourceMicroversion before
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `workspace_id` | string | yes |  |
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
+
+<a id="tool-update_feature_studio"></a>
 
 ### `update_feature_studio` ✏️ ⚠️
 
@@ -192,6 +224,8 @@ Replace full source at a previously read revision. Checkpoint existing work firs
 | `contents` | string | yes |  |
 | `source_microversion` | string | yes |  |
 
+<a id="tool-inspect_feature_studio"></a>
+
 ### `inspect_feature_studio` 🔍
 
 Inspect exported definitions and notices. A definition alone cannot prove a feature regenerates. Test add_custom_feature in a scratch Part Studio.
@@ -201,6 +235,8 @@ Inspect exported definitions and notices. A definition alone cannot prove a feat
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `workspace_id` | string | yes |  |
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
+
+<a id="tool-checkpoint_version"></a>
 
 ### `checkpoint_version` ✏️
 
@@ -213,6 +249,8 @@ Make a named document version of the specified workspace for recovery or cross-d
 | `name` | string | yes |  |
 | `description` | string | no | Default: ``. |
 
+<a id="tool-list_custom_features"></a>
+
 ### `list_custom_features` 🔍
 
 List custom features (Feature Studio scripts such as Thread Creator) that add_custom_feature can add: feature_type, namespace and every parameter with its type, unit, default and options. Also lists the custom features this Part Studio already uses. Built-in Onshape features are not listed - use the dedicated tools for those.
@@ -223,6 +261,8 @@ List custom features (Feature Studio scripts such as Thread Creator) that add_cu
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 | `feature_studio_url` | string | no | Optional browser URL of a Feature Studio tab (.../documents/<did>/w\|v\|m/<id>/e/<eid>). Lists the custom features that studio defines instead of the ones this Part Studio already knows about. Use it for a Feature Script added to your account that is not yet in this Part Studio. To add features from another document, use its version URL (/v/). |
+
+<a id="tool-add_custom_feature"></a>
 
 ### `add_custom_feature` ✏️
 
@@ -239,6 +279,8 @@ Add a custom feature (a Feature Studio script such as Thread Creator) to a Part 
 | `feature_studio_url` | string | no | Browser URL of the Feature Studio tab that defines the feature, for a Feature Script that list_custom_features does not show for this Part Studio. From another document it must be a version URL (/documents/<did>/v/<vid>/e/<eid>). |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-run_featurescript"></a>
+
 ### `run_featurescript` 🔍
 
 Evaluate a read-only FeatureScript snippet against a Part Studio and return its result. Powerful for queries the other tools do not cover (face counts, distances, evaluating selections). It cannot modify the document. NOTE: lengths inside FeatureScript results are in METERS, not the configured unit.
@@ -254,6 +296,8 @@ Evaluate a read-only FeatureScript snippet against a Part Studio and return its 
 
 Review file locations and destructive operations.
 
+<a id="tool-import_step"></a>
+
 ### `import_step` ✏️
 
 Upload an explicitly selected STEP file from ONSHAPE_IMPORT_DIR into the given workspace and request translation. Returns job metadata. No overwrite.
@@ -264,6 +308,8 @@ Upload an explicitly selected STEP file from ONSHAPE_IMPORT_DIR into the given w
 | `workspace_id` | string | yes |  |
 | `filename` | string | yes |  |
 
+<a id="tool-translation_status"></a>
+
 ### `translation_status` 🔍
 
 Read translation state once. Inspect resultElementIds and verify resulting dimensions when DONE.
@@ -271,6 +317,8 @@ Read translation state once. Inspect resultElementIds and verify resulting dimen
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `translation_id` | string | yes |  |
+
+<a id="tool-export_model"></a>
 
 ### `export_model` 🔍
 
@@ -285,6 +333,8 @@ Export a Part Studio or Assembly to a CAD/mesh file (STEP, STL, Parasolid, IGES)
 | `part_ids` | array of string | no | Export only these parts (Part Studios only). Default: everything. |
 | `filename` | string | no | File name without directory (default: the element ID). Saved under the server's output directory. |
 
+<a id="tool-add_feature"></a>
+
 ### `add_feature` ✏️
 
 Advanced escape hatch: add any Onshape feature from raw JSON - revolve, patterns, sweeps, holes, and so on. Copy the structure from an existing feature (`list_features` with `feature_id`) or from `onshape_api_request` on the Part Studio `featurespecs` endpoint. Raw JSON uses Onshape's native units (lengths are written as expressions like '10 mm').
@@ -296,6 +346,8 @@ Advanced escape hatch: add any Onshape feature from raw JSON - revolve, patterns
 | `feature` | object | yes | Onshape feature JSON (a BTMFeature-134 object with featureType, name and parameters). A full BTFeatureDefinitionCall body is accepted too. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-delete_feature"></a>
+
 ### `delete_feature` ✏️ ⚠️
 
 Permanently remove one feature from a Part Studio (an extrude, a fillet, a variable, a pattern, ...). Use it to undo a feature that went wrong (status ERROR, or a warning that nothing changed) or that is no longer wanted; to change a feature instead, use `update_feature`. Features that depend on the deleted one fail afterwards (deleting a sketch breaks the extrude that uses it), so delete from the end of the tree backwards, or delete the dependents too, and check `list_features` for ERROR statuses. The call returns only the deleted feature_id. There is no trash: only Onshape's version history can bring the feature back.
@@ -306,6 +358,8 @@ Permanently remove one feature from a Part Studio (an extrude, a fillet, a varia
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `feature_id` | string | yes | Feature ID as returned by list_features or a create tool. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-onshape_api_request"></a>
 
 ### `onshape_api_request` ✏️ ⚠️
 
@@ -322,6 +376,8 @@ Escape hatch: call any Onshape REST endpoint directly. Use it for things the ded
 
 Use the approved document, workspace and tab IDs.
 
+<a id="tool-list_features"></a>
+
 ### `list_features` 🔍
 
 List the feature tree of a Part Studio in order: `features` with feature_id, name, feature_type (newSketch, extrude, fillet, ...), suppressed and health status (OK / WARNING / ERROR), plus the rollback_index. Use it to find the feature_id that `update_feature` or `delete_feature` needs, to see why a part looks wrong (an ERROR feature built no geometry), or - with `feature_id` - to read one feature's full raw JSON as a template for `add_feature` or to learn its parameter IDs. The modeling tools already return the health of the feature they add, so do not call this after every step: Onshape limits this endpoint per day (a free plan can hit a 429 with a many-hour wait after heavy polling). Read-only. For the parts it produces use `list_parts`; for variables `list_variables`.
@@ -333,6 +389,8 @@ List the feature tree of a Part Studio in order: `features` with feature_id, nam
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 | `feature_id` | string | no | If set, return the full raw JSON of just this feature (useful as a template for add_feature or to see its parameter IDs for update_feature). |
 
+<a id="tool-list_parts"></a>
+
 ### `list_parts` 🔍
 
 List the parts (solid and surface bodies) a Part Studio currently produces: part_id, name, body_type and hidden, one request, read-only. Use it to get the part IDs that other tools take - `get_part_properties` and `get_body_details` (to look at one part), `rename`, `only_parts` / `merge_with` / `part_ids` of extrude and the pattern tools, `boolean`, `insert_instance`. Call it again after anything that merges or splits parts (a boolean, an extrude that adds): IDs can change. A part flagged has_default_name is still called "Part N": give it a descriptive name with `rename`. For the feature tree use `list_features`; for the tabs of a document `get_document`.
@@ -342,6 +400,8 @@ List the parts (solid and surface bodies) a Part Studio currently produces: part
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-get_body_details"></a>
 
 ### `get_body_details` 🔍
 
@@ -356,6 +416,8 @@ List the faces (and optionally edges) of each part with their IDs, geometry type
 | `include_edges` | boolean | no | Also list edges (needed for fillet / chamfer). Default: `True`. |
 | `configuration` | object | no |  |
 
+<a id="tool-get_part_properties"></a>
+
 ### `get_part_properties` 🔍
 
 Measure geometry: the axis-aligned bounding box (min/max/size) plus volume, surface area, mass and centroid per part, in the configured length unit. Use it to verify dimensions and orientation after modeling. Mass is only meaningful if the part has a material assigned in Onshape.
@@ -369,6 +431,8 @@ Measure geometry: the axis-aligned bounding box (min/max/size) plus volume, surf
 | `configuration` | object | no |  |
 | `tight` | boolean | no | Use Onshape's TIGHT bounding box (default). The quick REST box can be too large on swept surfaces such as threads (0.5 mm per side on an M10 nut); false returns that quick box. Default: `True`. |
 
+<a id="tool-list_variables"></a>
+
 ### `list_variables` 🔍
 
 List the variables of a Part Studio: name, type, the expression it was set with and its current value (lengths in the configured unit, angles in degrees). A variable that depends on a configuration input also shows configured_by and its value per option. Reference a variable as '#name' in sketch sizes, extrude depths, fillet radii, thread pitch, etc.
@@ -378,6 +442,8 @@ List the variables of a Part Studio: name, type, the expression it was set with 
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-capture_screenshot"></a>
 
 ### `capture_screenshot` 🔍
 
@@ -400,6 +466,8 @@ Render a shaded screenshot of a Part Studio or Assembly from one or more standar
 
 Restricted access accepts selected types and typed parameters only.
 
+<a id="tool-native_catalog"></a>
+
 ### `native_catalog` 🔍
 
 Search installed built-ins by name/type, or pass exact feature_type for parameter IDs, enum choices and units. Add parameter_id for its complete specification including defaults. Search sheet metal, flange, rib, plane, hole or spline. Availability varies by studio.
@@ -414,6 +482,8 @@ Search installed built-ins by name/type, or pass exact feature_type for paramete
 | `parameter_id` | string | no |  |
 | `fresh` | boolean | no | Default: `False`. |
 
+<a id="tool-feature_entities"></a>
+
 ### `feature_entities` 🔍
 
 Resolve sketch points, edges, planes or bodies for native selections. Use a points-only sketch for Hole. IDs are transient, resolve again after changing geometry.
@@ -425,6 +495,8 @@ Resolve sketch points, edges, planes or bodies for native selections. Use a poin
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `feature_id` | string | yes |  |
 | `entity` | 'VERTEX' \| 'EDGE' \| 'FACE' \| 'BODY' | no | Default: `VERTEX`. |
+
+<a id="tool-prepare_hole"></a>
 
 ### `prepare_hole` 🔍
 
@@ -442,6 +514,8 @@ Prepare a real Hole feature. Read native_catalog for the active Hole type, locat
 | `parameters` | object | yes |  |
 | `raw_parameters` | object | no |  |
 
+<a id="tool-prepare_native"></a>
+
 ### `prepare_native` 🔍
 
 Build an editable native operation from native_catalog. Pass parameter IDs to values, query IDs as lists, units as expressions. For complex fields pass exact BTM parameter objects by ID in raw_parameters. For ordered selections use separate queries. No write.
@@ -456,6 +530,8 @@ Build an editable native operation from native_catalog. Pass parameter IDs to va
 | `parameters` | object | yes |  |
 | `raw_parameters` | object | no |  |
 
+<a id="tool-apply_native"></a>
+
 ### `apply_native` ✏️
 
 Apply a single-use native preview to its original workspace with a revision guard. Inspect returned feature and new warnings. After uncertain network errors inspect the tree before another write.
@@ -467,6 +543,8 @@ Apply a single-use native preview to its original workspace with a revision guar
 ## Model
 
 Editing requires a local write grant.
+
+<a id="tool-create_sketch"></a>
 
 ### `create_sketch` ✏️
 
@@ -547,6 +625,8 @@ in the configured length unit, or strings with a unit such as `"1.5 in"`:
   | `position` | array of number \| string | yes | [x, y] in the sketch plane, in the configured length unit (or strings with units, e.g. ['10 mm', '0.5 in']). |
   | `fixed` | boolean | no | Default: `True`. |
 
+<a id="tool-extrude"></a>
+
 ### `extrude` ✏️
 
 Extrude all closed regions of a sketch into a solid, or cut with it (operation 'remove'). The default direction follows the sketch plane's normal. For a sketch on a part's own face that normal points OUT of the part, so to cut a hole or pocket INTO the part pass opposite_direction=true (verified on live Onshape; without it nothing is cut). Always confirm with get_part_properties - the volume must drop. For operation 'new' the reply lists the created parts (parts_created) and names them when part_name is given.
@@ -565,6 +645,8 @@ Extrude all closed regions of a sketch into a solid, or cut with it (operation '
 | `part_name` | string | no | Name for the part an operation 'new' creates, e.g. 'M10x40 Hex Bolt'. Give one unless the user chose a name: otherwise the part stays 'Part N'. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-shell"></a>
+
 ### `shell` ✏️
 
 Hollow out a part with walls of the given thickness. Give `remove_face_ids` to leave those faces open (a box without a lid, a cup, an enclosure) or `hollow_part_ids` to hollow a part completely and leave a closed void inside - exactly one of the two. The walls grow inward by default; `opposite_direction` grows them outward from the original surface. Example: a 40 x 30 x 20 mm box (24 000 mm3) shelled to 2 mm walls with the top face removed keeps 7 152 mm3. Use it instead of cutting an inner pocket by hand with `extrude` (operation 'remove'); use `boolean` to combine or subtract whole parts. The face IDs come from `get_body_details`. It appends one `shell` feature and returns its health plus `effect` (parts and total volume before and after) and a warning when nothing changed: Onshape can accept a feature that does nothing, so read it: a wall too thick for the part is accepted as OK and changes nothing (a 50 mm wall on a 40 x 30 x 20 mm box answered OK with the volume unchanged), and only that warning tells you. Remove it with `delete_feature`.
@@ -581,6 +663,8 @@ Hollow out a part with walls of the given thickness. Give `remove_face_ids` to l
 | `verify` | boolean | no | Measure the Part Studio before and after (two extra requests) and report what changed: part count and total volume, plus a warning when nothing changed (Onshape can accept a feature that does nothing). Set false to save requests. Default: `True`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-fillet"></a>
+
 ### `fillet` ✏️
 
 Round edges with a constant-radius fillet: a smooth, curved blend between the two faces that meet at each edge. Use it to soften corners and sharp edges; use `chamfer` instead for a flat, angled bevel. The part must already exist (extrude first) and the edge IDs come from `get_body_details`. It appends one `fillet` feature at the end of the feature tree and returns its feature_id, name and health (OK / WARNING / ERROR - a radius too large for the geometry gives ERROR with a warning, but the feature still exists). It does not measure the result: confirm with `get_part_properties` (the volume changes slightly) or a screenshot. Change the radius later with `update_feature` (parameter `radius`), remove it with `delete_feature`.
@@ -594,6 +678,8 @@ Round edges with a constant-radius fillet: a smooth, curved blend between the tw
 | `name` | string | no | Feature name shown in the tree. Default: `Fillet`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-chamfer"></a>
+
 ### `chamfer` ✏️
 
 Bevel edges with an equal-distance chamfer: a flat, angled cut that takes the same distance off both faces at each edge (a 45 degree bevel on a right-angle edge). Use it for lead-in bevels, bolt and shaft tips and to break sharp edges; use `fillet` instead for a rounded blend. The part must already exist (extrude first) and the edge IDs come from `get_body_details`. It appends one `chamfer` feature at the end of the feature tree and returns its feature_id, name and health (OK / WARNING / ERROR - a distance too large for the geometry gives ERROR with a warning, but the feature still exists). It does not measure the result: confirm with `get_part_properties` (the volume drops) or a screenshot. Change the size later with `update_feature` (parameter `width`), remove it with `delete_feature`. Only equal distances are supported; for a two-distance or distance-and-angle chamfer use `add_feature` with raw JSON.
@@ -606,6 +692,8 @@ Bevel edges with an equal-distance chamfer: a flat, angled cut that takes the sa
 | `distance` | number \| string | yes | How far the bevel reaches from the edge along BOTH faces: a number in the configured unit (mm by default), a string with a unit ('0.5 in') or an expression ('#c'). It must fit the adjacent faces, or Onshape reports ERROR. |
 | `name` | string | no | Feature name shown in the tree. Default: `Chamfer`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-circular_pattern"></a>
 
 ### `circular_pattern` ✏️
 
@@ -628,6 +716,8 @@ Repeat parts, features or faces around an axis (a wheel's spokes, bolt holes on 
 | `name` | string | no |  |
 | `verify` | boolean | no | Measure the Part Studio before and after (two extra requests) and report what changed: part count and total volume, plus a warning when nothing changed (Onshape can accept a feature that does nothing). Set false to save requests. Default: `True`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-linear_pattern"></a>
 
 ### `linear_pattern` ✏️
 
@@ -654,6 +744,8 @@ Repeat parts, features or faces in a straight line (a row of holes, ribs, legs);
 | `verify` | boolean | no | Measure the Part Studio before and after (two extra requests) and report what changed: part count and total volume, plus a warning when nothing changed (Onshape can accept a feature that does nothing). Set false to save requests. Default: `True`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-mirror"></a>
+
 ### `mirror` ✏️
 
 Mirror parts, features or faces across a plane. Mirroring a part gives a second part (operation 'new') or merges the copy into the original ('add'); mirroring the feature that makes one half builds a symmetric part. The default name shows the plane ('Mirror (Right)'). The reply says what changed (parts, volume).
@@ -671,6 +763,8 @@ Mirror parts, features or faces across a plane. Mirroring a part gives a second 
 | `name` | string | no |  |
 | `verify` | boolean | no | Measure the Part Studio before and after (two extra requests) and report what changed: part count and total volume, plus a warning when nothing changed (Onshape can accept a feature that does nothing). Set false to save requests. Default: `True`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-revolve"></a>
 
 ### `revolve` ✏️
 
@@ -692,6 +786,8 @@ Revolve the closed regions of a sketch around an axis into a solid of revolution
 | `verify` | boolean | no | Measure the Part Studio before and after (two extra requests) and report what changed: part count and total volume, plus a warning when nothing changed (Onshape can accept a feature that does nothing). Set false to save requests. Default: `True`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-boolean"></a>
+
 ### `boolean` ✏️
 
 Combine whole parts: join them (union), cut one with another (subtract: a bolt hole shaped like a part) or keep what they share (intersect). Part IDs change when parts merge, so call list_parts afterwards. The reply says what changed (parts removed, volume).
@@ -708,6 +804,8 @@ Combine whole parts: join them (union), cut one with another (subtract: a bolt h
 | `verify` | boolean | no | Measure the Part Studio before and after (two extra requests) and report what changed: part count and total volume, plus a warning when nothing changed (Onshape can accept a feature that does nothing). Set false to save requests. Default: `True`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
+<a id="tool-rename"></a>
+
 ### `rename` ✏️
 
 Give a part, or a whole tab (Part Studio / Assembly), a descriptive name. Do this by default: a part still called 'Part 2' or a tab still called 'Part Studio 1' says nothing. Keep a name the user chose; rename only placeholders (flagged has_default_name by get_document and list_parts) unless the user asks otherwise.
@@ -719,6 +817,8 @@ Give a part, or a whole tab (Part Studio / Assembly), a descriptive name. Do thi
 | `name` | string | yes | The new name, e.g. 'M10x40 Hex Bolt' for a part or 'M10 Fasteners' for a tab. |
 | `part_id` | string | no | Part ID from list_parts to rename that part. Leave out to rename the whole tab (the Part Studio / Assembly itself). |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-update_feature"></a>
 
 ### `update_feature` ✏️
 
@@ -733,6 +833,8 @@ Change parameters of existing features (for example make an extrude deeper or a 
 | `name` | string | no | Optional new feature name. |
 | `updates` | array of FeatureUpdate | no | Change SEVERAL features in ONE Onshape request instead of feature_id + parameters. Names are not changed in this form. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+
+<a id="tool-set_variable"></a>
 
 ### `set_variable` ✏️
 

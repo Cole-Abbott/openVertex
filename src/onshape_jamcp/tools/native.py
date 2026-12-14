@@ -254,6 +254,11 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         except JamcpError:
             return {**out, "verification": "Readback failed. Inspect manually before retrying."}
         fid = out["feature_id"]
+        if not fid or fid not in (after.get("featureStates") or {}):
+            out.update(
+                status="UNVERIFIED",
+                warning="No matching feature state. Inspect the tree before retrying.",
+            )
         state = (after.get("featureStates") or {}).get(fid, {})
         out["status"] = state.get("featureStatus", "UNVERIFIED")
         out["new_issues"] = {k: v for k, v in errors(after).items() if old.get(k) != v}

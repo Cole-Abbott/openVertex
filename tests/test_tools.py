@@ -2073,3 +2073,19 @@ class TestRawApi:
             )
         ).structured_content
         assert data["truncated"] is True and len(data["preview"]) == 50
+
+
+async def test_beta_skip_identical_variables(make_server, fake):
+    server = make_server()
+    args = {**BASE, "variables": {"height": 8, "radius": 2}}
+    await call(server, "set_variable", args)
+    same = (await call(server, "set_variable", args)).structured_content
+    assert same["onshape_requests"] == 1 and all(v["unchanged"] for v in same["variables"])
+    assert not fake.batch_updates
+    edit = (
+        await call(server, "set_variable", {**BASE, "variables": {"height": 8, "radius": 3}})
+    ).structured_content
+    assert edit["variables"][0]["unchanged"] and len(fake.batch_updates[0]["features"]) == 1
+    assert (
+        await call(server, "set_variable", {**BASE, "name": "height", "value": 8})
+    ).structured_content["unchanged"]
