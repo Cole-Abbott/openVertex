@@ -30,8 +30,8 @@ def status(root):
         step = "resolve_registration"
     elif not token:
         step = "sign_in"
-    elif not grant["active"] or not grant["remaining"]:
-        step = "choose_studio"
+    elif not grant["active"] or grant["remaining"] == 0:
+        step = "choose_access"
     elif reg != "Registered":
         step = "register"
     else:
@@ -40,6 +40,7 @@ def status(root):
         "registration": reg,
         "token_file_present": token,
         "grant_active": grant["active"],
+        "full": grant.get("full", False),
         "remaining": grant.get("remaining", 0),
         "next": step,
     }
@@ -51,18 +52,28 @@ async def verify(launch=None):
     launch = launch or StdioServerParameters(command=sys.executable, args=ARGS)
     async with Client(launch) as client:
         tools = {t.name for t in (await client.list_tools()).tools}
-        if tools not in (READ, READ | EDIT):
-            raise ValueError("Unexpected tool set")
+        if "usage_report" not in tools:
+            raise ValueError("Missing local usage report")
         result = await client.call_tool("usage_report", {})
         grant = result.structured_content
-        if result.is_error or not grant or not grant["active"] or not grant["remaining"]:
+        if result.is_error or not grant or not grant["active"] or grant["remaining"] == 0:
             raise ValueError("Grant unavailable")
-        if tools != (READ | EDIT if grant["editable"] else READ):
+        if grant.get("full"):
+            from .config import Settings
+            from .server import build_server
+
+            base = build_server(Settings.from_env({}))
+            expected = {t.name for t in await base.list_tools()} | {"usage_report", "studio_audit"}
+            mode = "full"
+        else:
+            expected = READ | EDIT if grant["editable"] else READ
+            mode = "edit" if grant["editable"] else "read-only"
+        if tools != expected:
             raise ValueError("Tool set does not match grant")
         return {
             "verified": "local_mcp",
             "tools": len(tools),
-            "mode": "edit" if grant["editable"] else "read-only",
+            "mode": mode,
             "remaining": grant["remaining"],
             "live_onshape_checked": False,
         }

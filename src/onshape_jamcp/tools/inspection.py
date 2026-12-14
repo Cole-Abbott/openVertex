@@ -101,25 +101,12 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             f"/partstudios/d/{q(document_id)}/w/{q(wid)}/e/{q(element_id)}/features"
         )
         features = data.get("features") or []
-        states = data.get("featureStates") or {}
         if feature_id:
             for feature in features:
                 if feature.get("featureId") == feature_id:
                     return {"feature": feature}
             raise InputError(f"No feature with ID {feature_id!r}. Call list_features without it.")
-        return {
-            "features": [
-                {
-                    "feature_id": f.get("featureId"),
-                    "name": f.get("name"),
-                    "feature_type": f.get("featureType"),
-                    "suppressed": bool(f.get("suppressed")),
-                    "status": (states.get(f.get("featureId")) or {}).get("featureStatus"),
-                }
-                for f in features
-            ],
-            "rollback_index": data.get("rollbackIndex"),
-        }
+        return feature_summary(data)
 
     @tool(title="List parts", read_only=True)
     async def list_parts(
@@ -134,18 +121,7 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         "Part N": give it a descriptive name with `rename`. For the feature tree use
         `list_features`; for the tabs of a document `get_document`."""
         wid = await app.workspace(document_id, workspace_id)
-        entries = []
-        for p in await app.parts(document_id, wid, element_id):
-            entry = {
-                "part_id": p.get("partId"),
-                "name": p.get("name"),
-                "body_type": p.get("bodyType"),
-                "hidden": bool(p.get("isHidden")),
-            }
-            if names.is_default_part_name(p.get("name")):
-                entry["has_default_name"] = True
-            entries.append(entry)
-        return {"parts": entries}
+        return part_summary(await app.parts(document_id, wid, element_id))
 
     @tool(title="Measure part or Part Studio", read_only=True)
     async def get_part_properties(
@@ -382,3 +358,36 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             "console": fs.unwrap(response.get("console")),
             "notices": response.get("notices"),
         }
+
+
+def feature_summary(data):
+    features = data.get("features") or []
+    states = data.get("featureStates") or {}
+    return {
+        "features": [
+            {
+                "feature_id": f.get("featureId"),
+                "name": f.get("name"),
+                "feature_type": f.get("featureType"),
+                "suppressed": bool(f.get("suppressed")),
+                "status": (states.get(f.get("featureId")) or {}).get("featureStatus"),
+            }
+            for f in features
+        ],
+        "rollback_index": data.get("rollbackIndex"),
+    }
+
+
+def part_summary(parts):
+    entries = []
+    for p in parts:
+        entry = {
+            "part_id": p.get("partId"),
+            "name": p.get("name"),
+            "body_type": p.get("bodyType"),
+            "hidden": bool(p.get("isHidden")),
+        }
+        if names.is_default_part_name(p.get("name")):
+            entry["has_default_name"] = True
+        entries.append(entry)
+    return {"parts": entries}

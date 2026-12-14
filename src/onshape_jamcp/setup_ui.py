@@ -1,4 +1,4 @@
-"""Interactive macOS setup for the scoped desktop server. No grant operations over MCP."""
+"""Interactive macOS setup for the desktop server. No grant operations over MCP."""
 
 import asyncio
 import json
@@ -213,7 +213,7 @@ class Window:
             self.connected
             and self.reg == "Registered"
             and state["active"]
-            and state["remaining"] > 0
+            and state["remaining"] != 0
         )
         self.reset(
             "Setup complete" if ready else "Connect Onshape to Codex",
@@ -226,10 +226,10 @@ class Window:
             "1    Onshape   ·   " + ("Sign-in saved" if self.connected else "Sign-in required"), 15
         )
         self.actions(("Change sign-in" if self.connected else "Connect Onshape", self.login))
-        self.text(
-            "2    Part Studio   ·   " + ("Approved" if state["active"] else "No active grant"), 15
-        )
-        if state["active"]:
+        self.text("2    Agent access", 15)
+        if state.get("full"):
+            self.text(f"Full access until revoked   ·   {state['used']} requests used")
+        elif state["active"]:
             self.text(link(Target(**state["target"])))
             mode = "Editing" if state["editable"] else "Read only"
             expiry = time.strftime("%b %d at %H:%M", time.localtime(state["expires_utc_epoch"]))
@@ -237,11 +237,13 @@ class Window:
                 f"{mode}   ·   {state['remaining']} of {state['cap']}"
                 f" requests left   ·   Expires {expiry}"
             )
+        else:
+            self.text("Full access covers all accessible documents with no local cap or expiry.")
         buttons = []
         if self.connected:
-            buttons.append(
-                ("Change access" if state["active"] else "Choose Part Studio", self.grant)
-            )
+            if not state.get("full"):
+                buttons.append(("Allow full access", self.full_access))
+            buttons.append(("Restrict access", self.grant))
         if state["active"]:
             buttons.append(("Revoke access", self.revoke))
         if buttons:
@@ -263,6 +265,17 @@ class Window:
             )
         self.actions(("Refresh", self.refresh), ("Close", self.win.destroy))
         self.bottom()
+
+    def full_access(self):
+        if messagebox.askyesno(
+            "Allow full access?",
+            "Enable all tools across documents your Onshape account and OAuth app permit? "
+            "This includes edits, deletion where authorized, raw API requests, FeatureScript "
+            "and local file transfers. No automatic checkpoint, local cap or expiry. "
+            "Onshape quota still applies. This replaces any current grant until revoked.",
+        ):
+            self.db.grant_full()
+            self.home()
 
     def revoke(self):
         if messagebox.askyesno(
@@ -291,7 +304,7 @@ class Window:
             (
                 "Create a Connected Desktop App in Onshape"
                 " Developer settings. Leave OAuth URL blank."
-                " Select Read and optionally Write. Leave Delete off."
+                " Select Read and Write for modeling. Include Delete only for deletion."
             ),
         )
         self.actions(
@@ -315,7 +328,7 @@ class Window:
                 return
             if self.db.status()["active"] and not messagebox.askyesno(
                 "Change sign-in",
-                "A successful new sign-in will revoke the previous studio grant. Continue?",
+                "A successful new sign-in will revoke the previous access grant. Continue?",
             ):
                 return
             secret.set("")
@@ -342,7 +355,7 @@ class Window:
                 " grant replaces the current grant and starts a new local request budget."
             ),
         )
-        url = self.field("Part Studio URL", link(Target(**s["target"])) if s["active"] else "")
+        url = self.field("Part Studio URL", link(Target(**s["target"])) if s.get("target") else "")
         edit = tk.BooleanVar(value=False)
         self.add(
             ttk.Checkbutton(

@@ -82,11 +82,20 @@ def build_server(
         finally:
             await app.aclose()
 
+    instructions = INSTRUCTIONS
+    if app.pilot and app.pilot.full:
+        instructions = (
+            "Full access within OAuth permissions. Start with usage_report (local). "
+            "Use IDs from supplied workspace links directly. Only access requested designs. "
+            "Avoid redundant reads. For handoff use studio_audit with all three IDs instead "
+            "of separate part and feature lists. No automatic version in full mode. "
+            "Never retry uncertain writes blindly. Confirm destructive actions. "
+        ) + INSTRUCTIONS
     mcp = MCPServer(
         name="onshape-jamcp",
         title="Onshape (JAMCP)",
-        instructions=INSTRUCTIONS
-        if not app.pilot
+        instructions=instructions
+        if not app.pilot or app.pilot.full
         else (
             "Start with usage_report. Use the approved IDs explicitly in every call. "
             "Allow for an automatic document version before first write. Check remaining "

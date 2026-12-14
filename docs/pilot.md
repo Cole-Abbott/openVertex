@@ -7,22 +7,26 @@ This macOS prototype runs a local MCP server over stdio. It is separate from the
 Open [openVertex.command](../openVertex.command) from a stable folder. The launcher opens a Mac window and uses uv to install the locked packages on first use. Install uv and the Codex CLI first. This source distribution is unsigned. Review it before running.
 
 1. Select **Connect Onshape**. Open Developer settings and create a Connected Desktop App, or use your own existing app. Copy the redirect URL with the button. Paste the client ID and one-time secret into the form. Approve in your browser, then wait for the window to confirm saved credentials. Never send keys in chat.
-2. Select **Choose Part Studio**. Paste the workspace URL, choose read-only or editing, and confirm the request cap and duration. If you change accounts, approve a new studio.
+2. Select **Allow full access** for the default profile. Review and confirm once. The agent can use all 51 tools on documents allowed by your account and app, including destructive actions, raw REST calls and file transfers. Full access persists until revoked with no local cap, timer or automatic version. For narrower access, select **Restrict access**, paste one workspace Part Studio URL, choose read-only or editing, and confirm the request cap and duration. A new sign-in requires fresh approval.
 3. Select **Register onshape-pilot** and confirm. If the window already says Registered, skip this step. Restart the MCP connection after any grant change. Ask Codex to check usage_report. Disable any other unrestricted Onshape server when testing the pilot.
 
-Returning users can use **Change access** or **Revoke access** directly. Opening or refreshing the window checks local state only. It does not validate token freshness with Onshape. Use the original manager below for local sign-out or removal.
+Returning users can switch profiles or select **Revoke access** directly. Existing grants retain their original limits. Expiry never grants full access. Opening or refreshing the window checks local state only. It does not validate token freshness with Onshape. Use the original manager below for local sign-out or removal.
 
 ## Terminal alternative
 
 1. With a reviewed source checkout, open [Manage Onshape Pilot.command](../Manage%20Onshape%20Pilot.command). It uses the existing virtual environment or installs locked dependencies with uv. Codex CLI is needed for menu items 7 and 8. Keep the installation path stable.
-2. Use your own **private** OAuth application in [Onshape developer settings](https://cad.onshape.com/user/developer). Register the exact callback `http://localhost:18339/callback`. Use read access for inspection, adding write only for modeling and workspace versions. No delete or sharing permission is requested by the pilot. Do not distribute client credentials. [OAuth flow](https://onshape-public.github.io/docs/auth/oauth/)
-3. Choose 1 and sign in via the browser. Reopen the manager and choose 2 for a disposable Part Studio. Paste its workspace URL. Version and microversion links are rejected. The default approval expires after two hours or 25 REST attempts. A new grant replaces the previous one.
+2. Use your own **private** OAuth application in [Onshape developer settings](https://cad.onshape.com/user/developer). Register the exact callback `http://localhost:18339/callback`. Use Read and Write for modeling. Enable Delete only if desired. Do not distribute client credentials. [OAuth flow](https://onshape-public.github.io/docs/auth/oauth/)
+3. Choose 1 and sign in via the browser. Reopen the manager and choose F for full access. For restricted access choose 2 for a disposable Part Studio. Paste its workspace URL. Version and microversion links are rejected. Restricted approval initially expires after two hours or 25 REST attempts. A new grant replaces the previous one.
 4. Choose 7 to register **onshape-pilot** in Codex. Disable any unrestricted Onshape connection when testing the pilot. Restart the MCP connection after changing grants. The pilot cannot restrict a different server, shell access or an independent local program.
-5. Ask Codex to use only onshape-pilot and call usage_report. Confirm the displayed document, workspace, element, access and budget. Run studio_audit to inspect names and possible sketch issues. Usage reports use no Onshape requests. An audit uses three.
-6. To test writes, use 3 and confirm EDIT. Each server process creates a permanent named version covering **all tabs in the workspace** before the first modeling write. Restarting the server can create another version on the next edit. An unconfirmed checkpoint blocks edits. Recovery is manual in Onshape Versions and History.
+5. Ask Codex to use only onshape-pilot and call usage_report. Check mode and any active limits. In full mode supply all three workspace tab IDs to studio_audit. Run studio_audit to inspect names and possible sketch issues. Usage reports use no Onshape requests. An audit uses three.
+6. For restricted writes, use 3 and confirm EDIT. Each server process creates a permanent named version covering **all tabs in the workspace** before the first modeling write. Restarting the server can create another version on the next edit. An unconfirmed checkpoint blocks edits. Recovery is manual in Onshape Versions and History.
 7. Choose 4 to view attempts, 5 to revoke the local grant, 6 to remove local OAuth credentials or 8 to unregister the pilot. For remote revocation, remove the app from Onshape's authorized applications. Revocation cannot cancel an in-flight operation.
 
-## Modeling and safeguards
+## Full access
+
+Use checkpoint_version when a recovery point is needed. Stage STEP imports in `~/Library/Application Support/Onshape CAD Pilot/imports` or the configured ONSHAPE_IMPORT_DIR. Look for exports under `views/exports` in the same application support folder. Use usage_report for local attempt counts. Onshape quota and OAuth permissions still apply.
+
+## Restricted access
 
 Provide the exact approved IDs for each tool. A new extrusion needs part_name. Rename targets with user-defined names are rejected by a placeholder check. A user-chosen name that looks exactly like a default is indistinguishable. Review names after multi-body operations. Axis-aligned lines use a fixed start, direction and length. Diagonal standalone lines use fixed endpoints. A point is fixed by default. Prefer dimensioned driving references when designing. Confirm constraint state in Onshape. The audit is a heuristic, not a solver.
 

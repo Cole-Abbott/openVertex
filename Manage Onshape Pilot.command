@@ -11,6 +11,7 @@ function onshape_pilot_cli() {
 }
 print 'Onshape CAD pilot • private OAuth • calls count toward quota'
 print '1  Connect private OAuth application'
+print 'F  Full access across documents until revoked (default profile)'
 print '2  Approve a Part Studio for reading'
 print '3  Approve edits and a document checkpoint'
 print '4  Show current grant and local request count'
@@ -21,6 +22,12 @@ print '8  Remove onshape-pilot from Codex'
 read -r 'action?Choose one or press Return to cancel > '
 case "$action" in
   1) onshape_pilot_cli login || print 'Login did not complete. Keep the error above, without any keys or URLs.' ;;
+  F|f)
+    print 'All tools, including raw API, file transfers and deletion where permitted. No local cap, expiry or automatic checkpoint.'
+    read -r 'confirm?Type FULL to approve > '
+    [[ "$confirm" == FULL ]] || exit 0
+    onshape_pilot_cli full
+    print 'Restart the MCP connection.' ;;
   2|3)
     read -r 'target?Part Studio workspace URL > '
     read -r 'cap?Maximum REST attempts [25] > '

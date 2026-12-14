@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import os
 from pathlib import Path
 
 from .errors import InputError
@@ -38,7 +39,7 @@ def main():
 
     parser = argparse.ArgumentParser(description="Onshape private beta for macOS")
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("login", "status", "revoke", "logout", "serve"):
+    for name in ("login", "status", "revoke", "logout", "serve", "full"):
         sub.add_parser(name)
     grant = sub.add_parser("grant")
     grant.add_argument("url")
@@ -55,12 +56,14 @@ def main():
     db = Ledger(root / "usage.sqlite3")
     token = root / "oauth.json"
     try:
+        if args.action == "full":
+            db.grant_full()
         if args.action == "grant":
             target = Target.parse(args.url)
             db.grant(target, args.edit, args.calls, args.hours)
         if args.action == "revoke":
             db.revoke()
-        if args.action in ("status", "grant", "revoke"):
+        if args.action in ("status", "grant", "full", "revoke"):
             state = db.status()
             state.pop("id", None)
             print(json.dumps(state, indent=2))
@@ -100,7 +103,12 @@ def main():
         if args.action == "login":
             pending = db.status()
             keep = False
-            if pending["active"] and not token.exists() and pending["used"] == 0:
+            if (
+                pending["active"]
+                and not pending["full"]
+                and not token.exists()
+                and pending["used"] == 0
+            ):
                 target = Target(**pending["target"])
                 mode = "edit" if pending["editable"] else "read"
                 print(
@@ -122,9 +130,14 @@ def main():
             if keep and db.status().get("id") == pending["id"]:
                 print("Signed in. Existing grant retained.")
             else:
-                print("Signed in. Grant a specific Part Studio before starting the server.")
+                print("Signed in. Choose full or restricted access before starting the server.")
             return
-        build_server(settings, transport=Pilot(db)).run("stdio")
+        transport = Pilot(db)
+        if transport.full:
+            staging = root / "imports"
+            staging.mkdir(exist_ok=True, mode=0o700)
+            os.environ.setdefault("ONSHAPE_IMPORT_DIR", str(staging))
+        build_server(settings, transport=transport).run("stdio")
     except JamcpError as exc:
         parser.error(str(exc))
 

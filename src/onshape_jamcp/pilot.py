@@ -1,4 +1,4 @@
-"""Local beta. Each approval targets one workspace element. No model-facing grant methods."""
+"""Local full or single-studio approval. No model-facing grant methods."""
 
 import asyncio
 import json
@@ -91,6 +91,12 @@ class Ledger:
     def grant(self, target, editable, cap, hours):
         if not 1 <= cap <= 2500 or not 1 <= hours <= 168:
             raise InputError("Choose 1–2500 calls and 1–168 hours.")
+        self._issue(vars(target), editable, cap, int(time.time()) + hours * 3600)
+
+    def grant_full(self):
+        self._issue("full", True, None, None)
+
+    def _issue(self, target, editable, cap, expires):
         now = int(time.time())
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE grants SET active=0 WHERE active=1")
@@ -98,10 +104,10 @@ class Ledger:
                 "INSERT INTO grants VALUES (?,?,?,?,0,?,1,?)",
                 (
                     secrets.token_hex(16),
-                    json.dumps(vars(target)),
+                    json.dumps(target),
                     int(editable),
                     cap,
-                    now + hours * 3600,
+                    expires,
                     now,
                 ),
             )
@@ -109,19 +115,24 @@ class Ledger:
     def status(self):
         with closing(sqlite3.connect(self.path)) as db:
             row = db.execute(
-                "SELECT * FROM grants WHERE active=1 AND expires>?", (time.time(),)
+                """SELECT * FROM grants WHERE active=1 AND
+                (expires>? OR (target=? AND expires IS NULL AND cap IS NULL AND editable=1))""",
+                (time.time(), json.dumps("full")),
             ).fetchone()
             total = db.execute("SELECT coalesce(sum(used),0) FROM grants").fetchone()[0]
         if not row:
             return {"active": False, "local_attempts": total}
+        target = json.loads(row[1])
+        full = target == "full"
         return dict(
+            full=full,
             active=True,
             id=row[0],
-            target=json.loads(row[1]),
+            target=None if full else target,
             editable=bool(row[2]),
             cap=row[3],
             used=row[4],
-            remaining=row[3] - row[4],
+            remaining=None if full else row[3] - row[4],
             expires_utc_epoch=row[5],
             local_attempts=total,
         )
@@ -130,8 +141,9 @@ class Ledger:
         with closing(sqlite3.connect(self.path)) as db, db:
             changed = db.execute(
                 """UPDATE grants SET used=used+1
-                WHERE id=? AND active=1 AND expires>? AND used<cap""",
-                (key, time.time()),
+                WHERE id=? AND active=1 AND ((expires>? AND used<cap)
+                OR (target=? AND expires IS NULL AND cap IS NULL AND editable=1))""",
+                (key, time.time(), json.dumps("full")),
             )
             if changed.rowcount != 1:
                 raise ConfigError(
@@ -144,9 +156,10 @@ class Pilot(httpx.AsyncBaseTransport):
         self.ledger = ledger
         grant = ledger.status()
         if not grant["active"]:
-            raise ConfigError("No active local approval. Run the pilot grant command first.")
+            raise ConfigError("No active local approval. Choose access in openVertex first.")
         self.key = grant["id"]
-        self.target = Target(**grant["target"])
+        self.full = grant["full"]
+        self.target = None if self.full else Target(**grant["target"])
         self.editable = grant["editable"]
         self.allowed = READ | EDIT if self.editable else READ
         self.inner = inner or httpx.AsyncHTTPTransport()
@@ -215,6 +228,13 @@ class Pilot(httpx.AsyncBaseTransport):
             and request.method == "POST"
         ):
             self.current()
+        elif self.full:
+            # Onshape may redirect file downloads to unsigned object storage.
+            if not url.host.endswith(".onshape.com") and (
+                request.method != "GET" or "Authorization" in request.headers or request.content
+            ):
+                raise ConfigError(DENIED)
+            self.ledger.reserve(self.key)
         else:
             match = re.fullmatch(r"/api/v[0-9]+(/.*)", url.path)
             if (
@@ -225,7 +245,7 @@ class Pilot(httpx.AsyncBaseTransport):
                 raise ConfigError(DENIED)
             self.ledger.reserve(self.key)
         response = await self.inner.handle_async_request(request)
-        if response.is_redirect:
+        if response.is_redirect and not self.full:
             await response.aclose()
             raise ConfigError("Unexpected redirect. Recheck the approved target.")
         return response
@@ -235,6 +255,8 @@ class Pilot(httpx.AsyncBaseTransport):
 
     async def before(self, app, tool, args):
         grant = self.current()
+        if self.full:
+            return
         if tool not in self.allowed:
             raise ConfigError(DENIED)
         if tool not in {"get_settings", "usage_report", "apply_native", "studio_audit"}:
@@ -324,21 +346,36 @@ async def elements(app, t):
 def register(tool, app, pilot):
     @tool(title="Local grant and usage", read_only=True)
     async def usage_report() -> dict[str, object]:
-        """Show approved target IDs, remaining HTTP attempts and checkpoint. No API call.
+        """Show access mode, local attempts, optional limits and checkpoint. No API call.
         Counts successful and failed REST attempts from this pilot only, not Onshape billing."""
         return {**pilot.current(), "checkpoint": pilot.version}
 
     @tool(title="Check Part Studio handoff", read_only=True)
-    async def studio_audit() -> dict[str, object]:
-        """Check names, regeneration and potentially loose sketches in three reads. Heuristic
-        only. Confirm solver state in Onshape before claiming full definition."""
+    async def studio_audit(
+        document_id: str | None = None,
+        workspace_id: str | None = None,
+        element_id: str | None = None,
+    ) -> dict[str, object]:
+        """Return parts and feature tree with naming, regeneration and sketch checks in three
+        reads. Pass all three IDs in full mode. Skip separate list_parts and list_features.
+        Heuristic only. Confirm solver state in Onshape before claiming full definition."""
         t = pilot.target
+        if pilot.full or any(v is not None for v in (document_id, workspace_id, element_id)):
+            chosen = Target.parse(
+                f"https://cad.onshape.com/documents/{document_id}/w/{workspace_id}/e/{element_id}"
+            )
+            if not pilot.full and chosen != t:
+                raise InputError(DENIED)
+            t = chosen
         tab = next((x for x in await elements(app, t) if x.get("id") == t.element_id), {})
         if tab.get("elementType") != "PARTSTUDIO":
             raise InputError("Expected a Part Studio.")
         parts = await app.parts(**vars(t))
         tree = await app.client.get("/partstudios" + t.base + "/features")
-        return audit(tab, parts, tree)
+        from .tools.inspection import feature_summary, part_summary
+
+        app.remember_elements(t.document_id, t.workspace_id, [tab])
+        return {**audit(tab, parts, tree), **feature_summary(tree), **part_summary(parts)}
 
 
 def audit(tab, parts, tree):

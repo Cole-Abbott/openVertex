@@ -1,5 +1,6 @@
 """Shared application state: settings, the API client and small lookup caches."""
 
+import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -31,7 +32,8 @@ class App:
         self._client: OnshapeClient | None = None
         self._workspaces: dict[str, str] = {}
         self._planes: dict[tuple[str, str, str], str] = {}
-        self._element_types: dict[tuple[str, str], str] = {}
+        self._element_types: dict[tuple[str, str, str], str] = {}
+        self._cache_locks: dict[str, asyncio.Lock] = {}
         self._cache: dict[str, tuple[float, Any]] = {}
 
     @property
@@ -59,12 +61,14 @@ class App:
     ) -> Any:
         """``factory()``'s result, reused for ``ttl`` seconds. For big, slow-changing responses
         (the 9 MB feature specs) so repeated tool calls do not each spend a request."""
-        hit = self._cache.get(key)
-        if hit and not fresh and time.monotonic() - hit[0] < ttl:
-            return hit[1]
-        value = await factory()
-        self._cache[key] = (time.monotonic(), value)
-        return value
+        # Parallel catalog queries often need the same large specs response.
+        async with self._cache_locks.setdefault(key, asyncio.Lock()):
+            hit = self._cache.get(key)
+            if hit and not fresh and time.monotonic() - hit[0] < ttl:
+                return hit[1]
+            value = await factory()
+            self._cache[key] = (time.monotonic(), value)
+            return value
 
     # --- lookups -------------------------------------------------------------------------------
 
@@ -82,9 +86,19 @@ class App:
             self._workspaces[document_id] = default
         return self._workspaces[document_id]
 
+    def remember_elements(self, document_id, workspace_id, elements):
+        for tab in elements if isinstance(elements, list) else []:
+            if tab.get("id") and tab.get("elementType"):
+                self._element_types[document_id, workspace_id, tab["id"]] = tab["elementType"]
+
+    def remember_document(self, document_id, doc):
+        default = (doc.get("defaultWorkspace") or {}).get("id")
+        if default:
+            self._workspaces[document_id] = default
+
     async def element_type(self, document_id: str, workspace_id: str, element_id: str) -> str:
         """Return the element's type (``PARTSTUDIO``, ``ASSEMBLY``, ``DRAWING``, ...)."""
-        key = (document_id, element_id)
+        key = (document_id, workspace_id, element_id)
         if key not in self._element_types:
             elements = await self.client.get(
                 f"/documents/d/{q(document_id)}/w/{q(workspace_id)}/elements",
@@ -304,7 +318,6 @@ class App:
         if part_id:
             path += f"/p/{q(part_id)}"
         await self.client.post(path, names.name_update(name))
-        self._element_types.pop((document_id, element_id), None)
         return name
 
     async def evaluate_featurescript(

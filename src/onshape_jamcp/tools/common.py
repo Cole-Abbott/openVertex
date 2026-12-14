@@ -96,7 +96,7 @@ def make_registrar(mcp: MCPServer, app: App) -> Registrar:
                 except JamcpError as exc:
                     raise ToolError(str(exc)) from None
 
-            if app.pilot and fn.__name__ not in app.pilot.allowed:
+            if app.pilot and not app.pilot.full and fn.__name__ not in app.pilot.allowed:
                 return wrapper
             if writes and app.settings.read_only:
                 return wrapper

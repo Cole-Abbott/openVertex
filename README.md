@@ -1,6 +1,6 @@
 # openVertex
 
-Use Codex on your Mac to inspect and edit native Onshape features. Give the assistant a Part Studio link, set a request budget, and keep editing the resulting model in Onshape.
+Use Codex on your Mac to inspect and edit native Onshape features. Give the assistant a document link or name and keep editing the resulting model in Onshape.
 
 **v0.1.0 · macOS beta · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
 
@@ -12,26 +12,36 @@ Ask Codex on your Mac to set it up. Include the repository link if your agent ha
 
 [Agent instructions](AGENTS.md) · [Step-by-step setup for agents](docs/agent-setup.md) · [Manual setup](docs/pilot.md)
 
-Your local agent handles the download, dependencies and connection check. **You never need to type a Terminal command.** You create or select a private OAuth app, enter the credentials in the Mac window, approve a Part Studio and confirm Codex registration. Keep credentials out of chat.
+Your local agent handles the download, dependencies and connection check. **You never need to type a Terminal command.** You create or select a private OAuth app, enter the credentials in the Mac window, approve access and confirm Codex registration. Keep credentials out of chat.
 
-Start with read-only access. The local connection check uses no Onshape requests. When you are ready to spend three REST calls on a live inspection, try the following prompt.
+**Full access is the default for new setups.** Select **Allow full access** once. All 51 tools are available across documents within your OAuth and Onshape permissions until revoked. There is no local timer, request cap or automatic version checkpoint. This includes raw API calls, file transfers and potentially destructive edits. Existing grants stay unchanged until you choose a new one.
 
-> Use only onshape-pilot. Show my remaining budget, inspect the approved Part Studio and flag unnamed parts and unconstrained sketch entities. Make no changes.
+Choose **Restrict access** if you want a single Part Studio, read-only access or an enforced budget and expiry. You can change or revoke access in the Mac window.
+
+Try a free local check first.
+
+> Use onshape-pilot to show my access mode and local request count. Make no Onshape requests.
 
 ## What you can do
 
 - Inspect parts, feature history, geometry, measurements and shaded views.
 - Build editable sketches, extrusions, shells, fillets, chamfers, patterns and mirrors.
 - Discover native feature definitions and preview selected operations, including Hole, Rib, offset planes and sheet metal. A preview validates the proposed request locally. Check geometry after applying it.
-- Track REST attempts across restarts and revoke the grant locally. A scoped editing session creates a named version of **the whole workspace** before its first write. Recovery is manual.
+- Find and create documents, work across tabs, configure parts, insert assembly instances and add mates.
+- Author FeatureScript in Feature Studios, use custom features, transfer STEP files and call the Onshape REST API.
+- Track requests across restarts and revoke access locally. Use checkpoint_version when you want a recovery point.
 
-The scoped server exposes 13 tools in read-only mode and 27 with editing enabled. It excludes arbitrary REST calls, user-supplied FeatureScript execution and file transfers. Use the desktop launchers described here. The underlying JAMCP modules include broader capabilities outside this profile.
+## Spend fewer requests
+
+- Share a workspace tab link when you know the target. The agent can use its IDs directly.
+- Use studio_audit for a combined part list, feature tree and modeling review in three calls. Verify sketch constraints in Onshape. The audit cannot prove full definition.
+- Group variable changes with set_variable and feature edits with update_feature. Check usage_report locally before and after a task.
 
 ## Limits and privacy
 
-Private OAuth requests count toward [Onshape's API allocation](https://onshape-public.github.io/docs/auth/limits/). Each REST attempt counts toward the local cap, including retries. Budget exhaustion can interrupt a multi-step edit. Inspect the feature tree before retrying. Verify sketch constraints in Onshape, since the local audit cannot prove full definition.
+Private OAuth requests count toward [Onshape's API allocation](https://onshape-public.github.io/docs/auth/limits/). The local counter tracks attempts including retries. It does not measure your annual balance. Restricted mode offers 13 read-only or 27 editing tools and creates a workspace version before the first edit per process. Budget exhaustion can interrupt a multi-step edit. Inspect the feature tree before retrying.
 
-The studio grant is enforced locally by this server. The OAuth token can have broader access. CAD information and rendered images may be processed by your AI provider. Review [permissions and data handling](docs/data.md) before working with confidential designs.
+Optional scope restrictions are enforced locally by this server. The OAuth token can have broader access. CAD information and rendered images may be processed by your AI provider. Review [permissions and data handling](docs/data.md) before working with confidential designs.
 
 [Setup and revocation](docs/pilot.md) · [Tool reference](docs/tools.md) · [MIT license](LICENSE)
 

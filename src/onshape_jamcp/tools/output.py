@@ -250,6 +250,7 @@ async def _download_translation(app: App, document_id: str, job: dict[str, Any])
     if not translation_id:
         raise OnshapeError(502, f"Onshape did not start an export job: {job!r}")
     deadline = time.monotonic() + EXPORT_TIMEOUT_SECONDS
+    delay = EXPORT_POLL_SECONDS
     state = job
     while state.get("requestState") == "ACTIVE":
         if time.monotonic() > deadline:
@@ -257,7 +258,8 @@ async def _download_translation(app: App, document_id: str, job: dict[str, Any])
                 504,
                 f"Export still running after {EXPORT_TIMEOUT_SECONDS:g}s (job {translation_id}).",
             )
-        await asyncio.sleep(EXPORT_POLL_SECONDS)
+        await asyncio.sleep(min(delay, max(0, deadline - time.monotonic())))
+        delay = min(delay * 2, 8.0)
         state = await app.client.get(f"/translations/{q(translation_id)}")
     if state.get("requestState") != "DONE":
         raise OnshapeError(

@@ -82,10 +82,12 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         flagged has_default_name still carries Onshape's placeholder name: rename it with `rename`
         to say what it holds."""
         doc = await app.client.get(f"/documents/{q(document_id)}")
+        app.remember_document(document_id, doc)
         wid = workspace_id or (doc.get("defaultWorkspace") or {}).get("id")
         if not wid:
             raise InputError("The document has no default workspace; pass workspace_id.")
         elements = await app.client.get(f"/documents/d/{q(document_id)}/w/{q(wid)}/elements")
+        app.remember_elements(document_id, wid, elements)
         return {
             "document_id": doc.get("id", document_id),
             "name": doc.get("name"),
@@ -139,6 +141,8 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         elements: list[dict[str, Any]] = []
         if did and wid:
             listed = await app.client.get(f"/documents/d/{q(did)}/w/{q(wid)}/elements")
+            app.remember_document(did, doc)
+            app.remember_elements(did, wid, listed)
             elements = [_element_entry(e) for e in (listed if isinstance(listed, list) else [])]
         return {
             "document_id": did,
@@ -173,4 +177,7 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         element_id = element.get("id") or element.get("elementId")
         if not element_id:
             raise InputError(f"Onshape did not return an element ID: {element!r}")
+        app.remember_elements(
+            document_id, wid, [{"id": element_id, "elementType": collection[:-1].upper()}]
+        )
         return {"element_id": element_id, "name": element.get("name", name), "kind": kind}
