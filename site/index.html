@@ -90,7 +90,7 @@
         <details>
           <summary>What happens during setup?</summary>
           <ol>
-            <li>Create or select a private Onshape OAuth app. Enter the credentials only in the openVertex window.</li>
+            <li>Create or select a private Onshape OAuth app. For a new app, copy the full generated Name, including its suffix. Enter credentials only in the openVertex window.</li>
             <li>Confirm full access or restrict the agent to one Part Studio. Start with a disposable document.</li>
             <li>Register <code>onshape-pilot</code> in your client. Your agent checks the connection locally without spending Onshape requests.</li>
             <li>Choose the recommended CAD settings, walk through your preferences or skip for now.</li>
@@ -108,6 +108,8 @@
     <dl>
       <dt>“Make a 104 × 74 mm plate with four through slots.”</dt>
       <dd>Keep the perimeter and slots in one sketch and extrude once. Edit slot width, travel and tangent corner radii in Onshape. Use native Hole features for drilled holes.</dd>
+      <dt>“Make a four-view drawing of the plate and export a PDF.”</dt>
+      <dd>Use your saved template or an ANSI A sheet in your units. Add dimensions linked to the model, then export PDF, DWG or DXF. The agent adds GD&amp;T only on request. <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/drawings.md">Drawing guide ↗</a></dd>
       <dt>“Use inches for this document.”</dt>
       <dd>Save units, fastener standards and modeling preferences on this computer. Document settings override your personal defaults.</dd>
       <dt>“Check that every sketch is fully defined.”</dt>
@@ -136,6 +138,7 @@
       <details><summary>Where does my design data go?</summary><p>The local server talks directly to Onshape. Your assistant may send CAD data and images to its AI provider. This website never needs your credentials. <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/data.md">Privacy guide ↗</a></p></details>
       <details><summary>How do I check my API allowance?</summary><p>Your private app uses its owner’s Onshape allowance. Ask for <code>usage_report</code> to see local attempts. Check Onshape for the official balance. A single modeling action can use several requests.</p></details>
       <details><summary>What do I need for the beta?</summary><p>openVertex is free under the MIT license. You need an Onshape account with Developer settings and a supported local client. Onshape and AI provider fees may apply.</p><p>Use macOS, Linux with X11 or XWayland and an unlocked Secret Service keyring, or native Windows with Credential Manager. Windows support is experimental.</p></details>
+      <details><summary>What if Onshape reports a duplicate app name?</summary><p>Change only the Name suffix and retry. If an older setup shows just <code>openVertex</code>, append a hyphen and the last eight characters of the generated Primary format. Leave the Primary format and redirect URL unchanged.</p></details>
       <details><summary>How do I send feedback?</summary><p><a href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Open a GitHub issue ↗</a> for setup or modeling problems. Reports are public. Leave out credentials, document links and confidential designs.</p></details>
     </div>
   </section>

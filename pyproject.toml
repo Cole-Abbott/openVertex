@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openvertex-cad"
-version = "0.2.0b2"
+version = "0.2.0b3"
 description = "Local MCP tools for editable Onshape CAD with full or restricted OAuth access on macOS, Linux and Windows."
 readme = "README.md"
 requires-python = ">=3.10"
