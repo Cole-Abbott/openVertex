@@ -35,6 +35,8 @@ def test_layering_and_validation(tmp_path):
     assert D not in prefs.profile_path(tmp_path, D).name
     for bad in [
         {"units": "feet"},
+        {"drawing_template": URL},
+        {"drawing_template": URL.replace("/v/", "/w/") + "?token=x"},
         {"edit": True},
         {"custom_features": {"insert": URL + "?token=x"}},
         {"custom_features": {"insert": URL.replace("/v/", "/w/")}},
@@ -48,7 +50,8 @@ def test_layering_and_validation(tmp_path):
 
 def test_all_choices_in_interview():
     assert {k for _, keys in prefs.INTERVIEW for k in keys} == set(prefs.DEFAULTS) | {
-        "custom_features"
+        "custom_features",
+        "drawing_template",
     }
 
 

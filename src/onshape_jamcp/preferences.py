@@ -31,6 +31,9 @@ OPTIONS = {
     "api_usage": ("economical", "balanced", "thorough"),
 }
 DEFAULTS = {key: values[0] for key, values in OPTIONS.items()}
+TEMPLATE_URL = re.compile(
+    r"https://cad\.onshape\.com/documents/([a-f0-9]{24})/w/([a-f0-9]{24})/e/([a-f0-9]{24})"
+)
 STUDIO = re.compile(
     r"https://cad\.onshape\.com/documents/[a-f0-9]{24}/v/[a-f0-9]{24}/e/[a-f0-9]{24}"
 )
@@ -50,6 +53,10 @@ INTERVIEW = [
     (
         "How should I name parts, tabs and features? How should I handle existing names?",
         ["part_names", "studio_names", "feature_names", "existing_names"],
+    ),
+    (
+        "Which drawing template should I use? The default is ANSI A landscape in your units.",
+        ["drawing_template"],
     ),
     (
         "How much verification should I do, and how carefully should I conserve API calls?",
@@ -72,11 +79,14 @@ def validate(data, *, patch=False):
     if not isinstance(data, dict):
         raise InputError("Expected a JSON object.")
     for key, value in data.items():
-        if key not in OPTIONS and key != "custom_features":
+        if key not in OPTIONS and key not in ("custom_features", "drawing_template"):
             raise InputError("Unknown preference. Request the preference options.")
         if value is None and patch:
             continue
-        if key == "custom_features":
+        if key == "drawing_template":
+            if not isinstance(value, str) or not TEMPLATE_URL.fullmatch(value):
+                raise InputError("Use an Onshape workspace tab URL for the drawing template.")
+        elif key == "custom_features":
             if (
                 not isinstance(value, dict)
                 or len(value) > 25
@@ -144,6 +154,7 @@ def for_call(pilot, document):
     values = effective(root, document)
     if not pilot.full:
         values.pop("custom_features", None)
+        values.pop("drawing_template", None)
     token = ACTIVE.set(values)
     try:
         yield
@@ -167,6 +178,7 @@ def main():
                     "defaults": DEFAULTS,
                     "choices": OPTIONS,
                     "interview": [{"prompt": q, "fields": keys} for q, keys in INTERVIEW],
+                    "drawing_template": "DWT workspace tab URL. Default is ANSI A landscape.",
                     "custom_features": "Map snake_case tasks to versioned Feature Studio URLs",
                 }
             )

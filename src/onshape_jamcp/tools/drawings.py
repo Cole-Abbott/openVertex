@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, PositiveInt
 
 from ..client import q
 from ..errors import InputError, JamcpError, OnshapeError
+from ..preferences import ACTIVE, TEMPLATE_URL
 from .common import DocumentId, ElementId, WorkspaceId
 from .output import _download_translation, _safe_stem
 
@@ -206,6 +207,24 @@ class Template(Item):
     document_id: DocumentId
     workspace_id: str = Field(min_length=1)
     element_id: ElementId
+
+
+def _default_template(unit: str) -> Template:
+    saved = (ACTIVE.get() or {}).get("drawing_template")
+    if saved:
+        match = TEMPLATE_URL.fullmatch(saved)
+        if not match:
+            raise InputError("Check the saved drawing template URL.")
+        doc, wid, eid = match.groups()
+        return Template(document_id=doc, workspace_id=wid, element_id=eid)
+    # Onshape ANSI Drawing Templates, landscape ANSI_A_INCH.dwt and ANSI_A_MM.dwt.
+    return Template(
+        document_id="cbe6e776694549b5ba1a3e88",
+        workspace_id="24d08acf10234dbc8d3ab585",
+        element_id="17eef7862b224f6fb12cbc46"
+        if unit in ("in", "ft", "yd")
+        else "a331fe7fecef45e4bef068a0",
+    )
 
 
 async def _path(app, document_id, workspace_id, element_id=None):
@@ -448,16 +467,20 @@ def register(mcp, app, tool):
         source_element_id: ElementId,
         part_id: str | None = None,
         views: Literal["one", "four", "suggested", "zero"] = "four",
-        template: Template | None = None,
+        template: Template | Literal["blank"] | None = None,
         workspace_id: WorkspaceId = None,
     ) -> dict[str, Any]:
         """Create an editable drawing of a part, whole Part Studio or assembly in the same
         workspace. Set part_id for one part. Onshape arranges and scales four standard views
-        by default. Use zero for manual layout. Supply a template by its three IDs."""
+        by default. Use zero for manual layout. Omit template to select the saved document
+        or personal template, then ANSI A landscape in the active units. Override with
+        three template IDs. Pass "blank" only when explicitly requested."""
+        if template is None:
+            template = _default_template(app.units.length_unit)
         body = {"drawingName": name, "elementId": source_element_id, "views": views}
         if part_id:
             body["partId"] = part_id
-        if template:
+        if isinstance(template, Template):
             body.update(
                 templateDocumentId=template.document_id,
                 templateWorkspaceId=template.workspace_id,
@@ -467,6 +490,7 @@ def register(mcp, app, tool):
         result = await app.client.post(path + "/create", body)
         return {
             "element_id": result.get("id"),
+            "template": template.model_dump() if isinstance(template, Template) else template,
             "name": result.get("name", name),
             "workspace_id": path.rsplit("/", 1)[-1],
         }

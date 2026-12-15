@@ -111,7 +111,8 @@ def build_server(
             "Do not infer tolerances from manufacturing method. "
         ) + instructions
     instructions = (
-        "For engineering drawings use create_drawing and inspect_drawing. Check sheet "
+        "Use create_drawing with automatic template selection unless specified. "
+        "Use inspect_drawing to check sheet "
         "bounds, associative dimensions and exported PDF before handoff. "
         "Bracket each modeling task with usage_report(action='start') and "
         "usage_report(action='finish'). Report local task attempts. Combine perimeter and "

@@ -234,3 +234,39 @@ async def test_translation(tmp_path, fmt):
             out = await invoke(client, "export_drawing", format=fmt, filename="../../test")
         path = Path(out["path"])
         assert path.is_relative_to(tmp_path) and path.read_bytes() == data
+
+
+async def test_template_selection(tmp_path):
+    from onshape_jamcp.preferences import save
+
+    bodies = []
+
+    def handle(req):
+        assert req.method == "POST" and req.url.path.endswith("/create")
+        bodies.append(json.loads(req.content))
+        return httpx.Response(200, json={"id": "drawing"})
+
+    args = dict(
+        document_id=T.document_id,
+        workspace_id=T.workspace_id,
+        name="Plate",
+        source_element_id="source",
+    )
+    async with Client(server(tmp_path, handle)) as client:
+
+        async def create(**opts):
+            r = await client.call_tool("create_drawing", {**args, **opts})
+            assert not r.is_error, r.content
+            return bodies[-1].get("templateElementId")
+
+        assert await create(views="zero") == "a331fe7fecef45e4bef068a0"
+        save(tmp_path, {"units": "in"})
+        assert await create() == "17eef7862b224f6fb12cbc46"
+        link = "https://cad.onshape.com/documents" + T.base[2:]
+        save(tmp_path, {"drawing_template": link})
+        assert await create() == T.element_id
+        save(tmp_path, {"drawing_template": link[:-24] + "e" * 24}, T.document_id)
+        assert await create() == "e" * 24
+        assert await create(template=BASE) == T.element_id
+        assert await create(template="blank") is None
+        assert len(bodies) == 6

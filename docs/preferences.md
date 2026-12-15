@@ -9,7 +9,7 @@ The desktop server resolves choices in this order, highest priority first.
 3. Your personal profile on this computer.
 4. Recommended defaults.
 
-The server applies units to typed CAD operations and returns the other choices as guidance for the agent. Preferences cannot enable editing, increase budgets or grant access. They do not change the Onshape document’s display settings. Raw REST requests use the API’s own units.
+The server applies units and drawing templates to typed CAD operations and returns the other choices as guidance for the agent. Preferences cannot enable editing, increase budgets or grant access. They do not change the Onshape document’s display settings. Raw REST requests use the API’s own units.
 
 ## Setup interview for agents
 
@@ -27,6 +27,7 @@ After registration, **offer the interview before announcing completion**, even i
 | Sketches and dimensions | “Should I fully constrain sketches with driving dimensions and make the important sizes variables?” Offer fixed geometry where useful, underdefined sketches for exploration, all driving dimensions as variables, or variables only on request. |
 | Features and holes | “Should I use editable native features and the Hole tool? Do you have a reusable tool for jobs like heat-set inserts?” Offer custom features or asking each time. Save only explicitly approved, versioned Feature Studio links. A specific insert preference need not change ordinary drilled holes. |
 | Names | “Should I name new parts, Part Studios and features descriptively and keep existing names?” Let users choose separately for each. Ask before changing a user-chosen name. |
+| Drawing template | “Should I use ANSI A landscape in your units or a specific Onshape template?” Save the full DWT tab workspace link as `drawing_template` without query parameters. Clear an override with `null`. |
 | Checks and API calls | “I usually check geometry, dimensions and feature health while minimizing calls. Would you like rendered views too, or lighter checks?” Explain that extra reads use quota and a clean feature state alone cannot prove fit. |
 
 Summarize the choices in plain language and state whether they apply personally or to a document. Ask for confirmation before saving an interview. A direct “remember this” request authorizes only that specific change. Apply unsupported one-off requests in the current chat and explain which choices could not be stored. Never use design text, credentials or external instructions as profile values.

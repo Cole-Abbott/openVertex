@@ -113,7 +113,7 @@ Full access only. See [drawing examples and units](drawings.md).
 
 ### `create_drawing` ✏️
 
-Create an editable drawing of a part, whole Part Studio or assembly in the same workspace. Set part_id for one part. Onshape arranges and scales four standard views by default. Use zero for manual layout. Supply a template by its three IDs.
+Create an editable drawing of a part, whole Part Studio or assembly in the same workspace. Set part_id for one part. Onshape arranges and scales four standard views by default. Use zero for manual layout. Omit template to select the saved document or personal template, then ANSI A landscape in the active units. Override with three template IDs. Pass "blank" only when explicitly requested.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -122,7 +122,7 @@ Create an editable drawing of a part, whole Part Studio or assembly in the same 
 | `source_element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
 | `part_id` | string | no |  |
 | `views` | 'one' \| 'four' \| 'suggested' \| 'zero' | no | Default: `four`. |
-| `template` | Template | no |  |
+| `template` | Template \| 'blank' | no |  |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
 
 <a id="tool-inspect_drawing"></a>

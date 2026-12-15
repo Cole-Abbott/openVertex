@@ -6,7 +6,9 @@ Drawing tabs are outside the scope of a restricted Part Studio grant. Use full d
 
 ## Create and inspect
 
-Call `create_drawing` with the document and workspace IDs, a descriptive `name` and the model's `source_element_id`. Provide `part_id` for a single part. Omitting it includes the entire source tab. Onshape arranges and scales the standard views automatically. Choose `one`, `four`, `suggested` or `zero`. To use a template, supply its `document_id`, `workspace_id` and `element_id` in `template`.
+Call `create_drawing` with the document and workspace IDs, a descriptive `name` and the model's `source_element_id`. Provide `part_id` for a single part. Omitting it includes the entire source tab. Onshape arranges and scales the standard views automatically. Choose `one`, `four`, `suggested` or `zero`. By default the desktop server selects the document’s saved template, then the personal template. Without a saved choice it uses [Onshape’s ANSI A landscape template](https://cad.onshape.com/documents/cbe6e776694549b5ba1a3e88/w/24d08acf10234dbc8d3ab585) in millimeters or inches to match the active units. The standalone server also uses this fallback. No template lookup request is needed.
+
+For a one-time override supply the template tab’s `document_id`, `workspace_id` and `element_id` in `template`. Only pass `template="blank"` on explicit request. View count is independent of template choice. Verify the resulting title block and view placement before dimensioning.
 
 Use the returned drawing `element_id` for every subsequent drawing operation. Inspect the actual geometry in the current workspace before drafting. A rollback can leave a drawing showing only some of the features listed in the model.
 
