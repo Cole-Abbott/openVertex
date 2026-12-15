@@ -74,6 +74,7 @@ def test_open_shares_only_public_form_values(tmp_path, monkeypatch):
     monkeypatch.setattr(agent.time, "sleep", lambda _: None)
     fields = agent.run("open")["application_fields"]
     assert fields["Primary format"] == captured["format"]
+    assert fields["Name"] == "openVertex-" + captured["format"][-8:]
     assert fields["Redirect URLs"] == "http://localhost:18339/callback"
     assert fields["Type"] == "Connected Desktop App"
     assert set(fields) == {
@@ -85,6 +86,8 @@ def test_open_shares_only_public_form_values(tmp_path, monkeypatch):
         "OAuth URL",
         "Supports collaboration",
     }
-    assert agent.run("open")["application_fields"]["Primary format"] != fields["Primary format"]
+    other = agent.run("open")["application_fields"]
+    assert other["Primary format"] != fields["Primary format"]
+    assert other["Name"] != fields["Name"]
     (tmp_path / "oauth.json").write_text("private token")
     assert "application_fields" not in agent.run("open")

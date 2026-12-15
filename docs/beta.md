@@ -29,6 +29,8 @@ Start with a disposable workspace. Free-plan documents can be public, so use a g
 
 ## Troubleshooting and removal
 
+**Duplicate application name** — Change only **Name**. If your setup window shows just `openVertex`, append a hyphen and the last eight characters of your generated Primary format. Keep the Primary format and redirect URL unchanged and retry. Existing working apps need no changes.
+
 - **Sign-in fails** — Use the same app’s current secret and client ID, including trailing equals signs. Match the redirect URL exactly. Keep only one sign-in window active. Never post credentials or screenshots of them.
 - **Connected locally but rejected by Onshape** — Local verification checks server startup and tools. For a revoked grant use **Change sign-in**. For permission errors review the app’s document permissions. A new sign-in requires a new local grant.
 - **Missing tools** — Confirm the selected client, review the access mode and reconnect the MCP server after a change. Confirm that another project-level server does not shadow onshape-pilot. Keep older installations intact until you choose which to use.

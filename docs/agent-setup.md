@@ -63,13 +63,13 @@ Stay out of the credentials UI. Do not read or capture screenshots of secrets, c
 
 ### New app or existing app
 
-When `next` is `sign_in`, **include the actual field values in your first chat message after opening the window**. Give the user the instructions below in their own language. Send the table together so they can finish the form without asking what to type. Read the public values from `application_fields` in the output of `open`. Replace the Primary format placeholder with the exact generated value. If running in the foreground, direct the user to its Copy button instead. Never substitute an example ID or suggest changing an existing app's Primary format.
+When `next` is `sign_in`, **include the actual field values in your first chat message after opening the window**. Give the user the instructions below in their own language. Send the table together so they can finish the form without asking what to type. Read the public values from `application_fields` in the output of `open`. Replace both Name and Primary format with the exact generated values. If running in the foreground, direct the user to the Copy buttons for both fields. Never substitute an example ID or suggest changing an existing app's Primary format.
 
 > Click **Connect Onshape**. For an existing private app with both keys, check the Type and Redirect URLs, then choose **I already have keys**. For a new app, click **Open Developer settings** → **OAuth applications** → **Create new OAuth application**. Fill in the form as follows.
 >
 > | Onshape field | What to enter |
 > |---|---|
-> | Name | openVertex |
+> | Name | `<use the full generated Name from application_fields, including its suffix>` |
 > | Primary format | `<use the generated value from application_fields>` · Unique and permanent |
 > | Summary | Connect my local AI assistant to inspect and model in Onshape. |
 > | Redirect URLs | `http://localhost:18339/callback` · Add this exact entry |
@@ -79,6 +79,8 @@ When `next` is `sign_in`, **include the actual field values in your first chat m
 > | Permissions | Check document Read and Write for modeling. For inspection only, select document Read alone. Leave profile, deletion of documents and workspaces, purchases and sharing unchecked unless specifically needed. |
 >
 > Before clicking **Create application**, click **Next · Enter keys** in openVertex. Paste the one-time **OAuth secret key** into the masked field before closing Onshape’s dialog. Then open **Keys and secret** in the same app and copy the OAuth client identifier into **OAuth client ID**. Keep both values out of chat.
+
+If an older helper suggests the bare name `openVertex`, append a hyphen and the last eight characters of the generated Primary format to the Name before presenting it. If Onshape reports a duplicate name, suggest a fresh random eight-character suffix and retry with only Name changed. Keep Primary format and Redirect URLs unchanged. Existing working apps need no changes.
 
 If the user needs help with a field, ask for the label only. [Onshape's Developer settings reference](https://cad.onshape.com/help/Content/Plans/my_account_developer.htm) explains these options. Do not ask for a screenshot of the keys.
 

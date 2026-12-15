@@ -32,7 +32,7 @@ def new_primary_format():
 def application_fields(primary_format):
     """Public form values shared with the setup agent. Never include OAuth credentials."""
     return {
-        "Name": "openVertex",
+        "Name": f"openVertex-{primary_format[-8:]}",
         "Primary format": primary_format,
         "Summary": "Connect my local AI assistant to inspect and model in Onshape.",
         "Redirect URLs": CALLBACK,
@@ -355,7 +355,10 @@ class Window:
                 ttk.Button(
                     grid, text="Copy", width=6, command=lambda k=label, v=value: self.copy(k, v)
                 ).grid(row=row, column=2)
-        self.text("Keep the generated Primary format. It becomes permanent after creation.")
+        self.text(
+            "Copy the full Name. If Onshape reports a duplicate, change only the Name suffix. "
+            "Keep the generated Primary format."
+        )
         self.text("Permissions for modeling", 15)
         self.text(
             "Check document Read and Write. For inspection only, "
