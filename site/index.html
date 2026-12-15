@@ -1,58 +1,150 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>openVertex — Editable Onshape CAD with your AI assistant</title>
-<meta name="description" content="Connect Codex, Claude Code or Cursor to Onshape on macOS. Create editable CAD with native sketches, features and FeatureScript. Free, open-source GitHub beta.">
-<meta name="theme-color" content="#f8f9f4">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<script src="catalog.js" defer></script><script src="app.js" defer></script></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>openVertex — Onshape for AI agents</title>
+  <meta name="description" content="Connect Codex, Claude Code, Cursor or Antigravity to Onshape with a local, open-source MCP server. Build editable features, verify sketches and track API requests.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="catalog.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="drawing.js" defer></script>
+</head>
 <body>
-<header><nav class="shell"><a class="brand" href="#"><img src="mark.svg" alt="" width="35" height="35">openVertex</a>
-<a class="wide" href="#tools">Tools</a><a class="wide" href="#access">Permissions</a><a class="wide" href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Feedback ↗</a>
-<a class="git" href="https://github.com/Cole-Abbott/openVertex">GitHub ↗</a></nav></header>
-<main class="shell">
-<section class="hero">
-<div class="intro"><div class="eyebrow"><i></i> GitHub beta &nbsp;/&nbsp; macOS</div>
-<h1>Ask for a part.<br><em>Keep the<br class="narrow"> feature&nbsp;tree.</em></h1>
-<p>Connect your AI assistant to Onshape. Build with native sketches, extrusions and holes, then edit the dimensions yourself.</p>
-<div class="actions"><a class="cta" href="#setup">Set up openVertex <span>↓</span></a><a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/beta.md">Beta guide ↗</a></div>
-<div class="micro">Free and open source &nbsp;·&nbsp; MIT license</div></div>
-<div class="demo">
-<div class="bar"><span><b>01</b> &nbsp; Bearing mount</span><button id="reset" aria-label="Reset model dimensions">↺ Reset</button></div>
-<svg id="drawing" viewBox="0 0 570 355" role="img" aria-label="Isometric drawing of a bearing mount with four bolt holes and adjustable center bore">
-<defs>
-<linearGradient id="face" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#f4fff8"/><stop offset="1" stop-color="#a0c8bc"/></linearGradient>
-<linearGradient id="metal"><stop stop-color="#436c63"/><stop offset=".12" stop-color="#89b0a6"/><stop offset=".24" stop-color="#b7d6cd"/><stop offset=".46" stop-color="#769d94"/><stop offset=".76" stop-color="#395f5b"/><stop offset="1" stop-color="#668f84"/></linearGradient>
-<linearGradient id="inside"><stop stop-color="#243f3b"/><stop offset=".4" stop-color="#45716a"/><stop offset="1" stop-color="#9bc0b5"/></linearGradient>
-<pattern id="grid" width="38" height="22" patternUnits="userSpaceOnUse"><path d="M0 0L38 22M0 22L38 0" stroke="#84bca8" stroke-opacity=".13" stroke-width=".7"/></pattern>
-</defs>
-<rect width="100%" height="100%" fill="url(#grid)"/>
-<g id="model"></g></svg>
-<div class="controls"><label for="bore">Bore diameter</label><input type="range" id="bore" min="16" max="36" step="2" value="28"><output for="bore">28 mm</output></div>
-<div class="caption">Interactive illustration &nbsp;·&nbsp; No Onshape calls</div>
-</div></section>
-<section id="setup" class="split"><div><div class="eyebrow">01 &nbsp;/&nbsp; Installation</div><h2>Start in your <br>assistant’s chat.</h2><p>Pick your Mac client, copy the prompt and paste it into a local agent with computer access. No Terminal commands to type.</p></div>
-<div class="box">
-<div class="tabs" role="group" aria-label="Choose your client"><button aria-pressed="true" data-key="codex">Codex</button><button aria-pressed="false" data-key="claude">Claude Code</button><button aria-pressed="false" data-key="cursor">Cursor</button></div>
-<p id="prompt" tabindex="0">Help me set up openVertex for Onshape using Codex on macOS. Follow https://github.com/Cole-Abbott/openVertex/blob/main/AGENTS.md and guide me through each screen. Keep credentials out of chat.</p>
-<button class="cta" id="copy">Copy setup prompt <span>⧉</span></button><span role="status" id="status"></span>
-</div></section>
-<ol class="steps">
-<li><b>Connect Onshape</b>Use your own private OAuth app. The agent walks you through the fields. Paste the keys only in the Mac window.</li>
-<li><b>Choose access</b>Full access covers all permitted documents. Choose restricted access to try one disposable Part Studio with a request limit.</li>
-<li><b>Verify locally</b>Register onshape-pilot and ask your agent to check the tools. The local check uses zero Onshape requests.</li>
-</ol>
-<section id="tools" class="split"><div><div class="eyebrow">02 &nbsp;/&nbsp; Tool library</div><h2>From sketch <br>to assembly.</h2><p>Explore the 51 tools in full mode. Select a name to see its parameters and examples on GitHub.</p></div>
-<div><input id="search" type="search" aria-label="Search tools" placeholder="Search by tool or category" maxlength="80"><div id="list"></div>
-<a class="more" href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/tools.md">Full tool reference ↗</a></div></section>
-<section id="access" class="split"><div><div class="eyebrow">03 &nbsp;/&nbsp; Before you model</div><h2>Your files. <br>Your choices.</h2><p>Start on a copy, keep tool approvals enabled and inspect the feature tree before relying on a design.</p></div>
-<div class="faq">
-<details open><summary>What can the agent change?</summary><p>Full access lasts until revoked. It permits edits, FeatureScript, file transfers and raw API requests, including deletion where authorized. There is no automatic checkpoint in full mode. All connected clients share the same local grant.</p></details>
-<details><summary>Where does my data go?</summary><p>The local server talks directly to Onshape. Your assistant may send CAD data and images to its AI provider. The setup site never needs your credentials. <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/data.md">Read the privacy guide ↗</a></p></details>
-<details><summary>What counts toward my quota?</summary><p>Your private app uses its owner’s Onshape allowance. One modeling action can use several requests. Ask for usage_report to see local attempts. Check Onshape for your official balance.</p></details>
-<details><summary>What does the beta cost?</summary><p>openVertex is free. You need an Onshape account with Developer settings, a Mac, and a supported local AI client. Your Onshape or AI plan may have its own costs. This beta is distributed through GitHub.</p></details>
-</div></section>
-<section class="feedback"><h2>How did the first part go?</h2><p>Share your setup experience or report a modeling issue. GitHub reports are public. Leave out keys, document links and confidential designs.</p><a class="cta" href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Give beta feedback <span>↗</span></a></section>
+<header>
+  <nav class="shell" aria-label="Main">
+    <a class="brand" href="#"><img src="mark.svg" alt="" width="33" height="33">openVertex</a>
+    <a href="#setup">Setup</a>
+    <a class="wide" href="#tools">Tools</a>
+    <a class="wide" href="#access">Access</a>
+    <a class="git" href="https://github.com/Cole-Abbott/openVertex">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <section class="hero shell">
+    <div class="intro">
+      <p class="kicker">Open-source MCP server</p>
+      <h1>Onshape for<br>AI agents.</h1>
+      <p class="lead">Connect Codex, Claude Code, Cursor or Antigravity to Onshape. Describe a part in chat, then edit the sketches, dimensions and features in your Part Studio.</p>
+      <div class="actions">
+        <a class="cta" href="#setup">Get started <span aria-hidden="true">↓</span></a>
+        <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/beta.md">Beta guide <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <figure aria-label="Interactive bearing mount drawing">
+      <svg id="drawing" viewBox="0 0 640 440" role="img" aria-label="Bearing mount with four slots">
+        <defs>
+          <linearGradient id="face" x2=".6" y2="1"><stop stop-color="#f9fbff"/><stop offset="1" stop-color="#dce4ee"/></linearGradient>
+          <linearGradient id="turn">
+            <stop stop-color="#949fad"/><stop offset=".06" stop-color="#aebaca"/><stop offset=".23" stop-color="#dce3ec"/>
+            <stop offset=".4" stop-color="#c8d1dc"/><stop offset=".74" stop-color="#8a99ad"/><stop offset=".91" stop-color="#a1aec0"/><stop offset="1" stop-color="#bfcbdb"/>
+          </linearGradient>
+          <linearGradient id="wall">
+            <stop stop-color="#8696aa"/><stop offset=".28" stop-color="#a5b3c5"/><stop offset=".41" stop-color="#bec9d8"/><stop offset=".52" stop-color="#8292aa"/><stop offset=".85" stop-color="#9dabbc"/><stop offset="1" stop-color="#cad4e2"/>
+          </linearGradient>
+          <linearGradient id="inside"><stop stop-color="#c4cfdf"/><stop offset=".45" stop-color="#8898ae"/><stop offset=".8" stop-color="#718399"/><stop offset="1" stop-color="#98a6b9"/></linearGradient>
+          <filter id="shadow" x="-30%" y="-40%" width="160%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+          <marker id="tip" orient="auto-start-reverse" markerWidth="8" markerHeight="6" refX="8" refY="3"><path d="M0 0 8 3 0 6 2 3Z" fill="#174ff4"/></marker>
+        </defs>
+        <g id="model"></g>
+      </svg>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="Drawing view">
+          <button aria-pressed="true" id="solid">Solid</button>
+          <button aria-pressed="false" id="sketch">Sketch</button>
+        </div>
+        <label for="bore">Bore</label>
+        <input type="range" id="bore" min="16" max="36" step="2" value="28">
+        <output for="bore">28 mm</output>
+        <button id="reset" aria-label="Reset bore diameter" title="Reset bore diameter">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 2v6h6M3.5 7a7 7 0 1 1 0 6"/></svg>
+        </button>
+      </div>
+      <figcaption>Interactive example · Runs locally without Onshape requests</figcaption>
+    </figure>
+  </section>
+
+  <div class="band">
+    <section id="setup" class="shell split">
+      <div>
+        <h2>Quick start</h2>
+        <p>Choose your client and paste the prompt into a local agent with computer access. It handles the installation and guides you through sign-in.</p>
+        <p class="platforms">macOS · Linux · Windows (experimental)</p>
+      </div>
+      <div class="install">
+        <div class="tabs" role="group" aria-label="Choose your client">
+          <button aria-pressed="true" data-key="codex">Codex</button>
+          <button aria-pressed="false" data-key="claude">Claude Code</button>
+          <button aria-pressed="false" data-key="cursor">Cursor</button>
+          <button aria-pressed="false" data-key="antigravity">Antigravity</button>
+        </div>
+        <div class="promptbox">
+          <p id="prompt" tabindex="0">Help me set up openVertex for Onshape using Codex on my computer. Follow https://github.com/Cole-Abbott/openVertex/blob/main/AGENTS.md and guide me through each screen. Keep credentials out of chat.</p>
+          <div class="copyline">
+            <button class="cta" id="copy"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.3"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M3 11H2V2h9v1"/></svg>Copy prompt</button>
+            <span role="status" id="status"></span>
+          </div>
+        </div>
+        <details>
+          <summary>What happens during setup?</summary>
+          <ol>
+            <li>Create or select a private Onshape OAuth app. Enter the credentials only in the openVertex window.</li>
+            <li>Confirm full access or restrict the agent to one Part Studio. Start with a disposable document.</li>
+            <li>Register <code>onshape-pilot</code> in your client. Your agent checks the connection locally without spending Onshape requests.</li>
+            <li>Choose the recommended CAD settings, walk through your preferences or skip for now.</li>
+          </ol>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <section class="shell split" id="modeling">
+    <div>
+      <h2>Working in Onshape</h2>
+      <p>The included CAD skill guides your agent through building and checking a model. Try these requests in a test document.</p>
+    </div>
+    <dl>
+      <dt>“Make a 104 × 74 mm plate with four through slots.”</dt>
+      <dd>Keep the perimeter and slots in one sketch and extrude once. Edit slot width, travel and tangent corner radii in Onshape. Use native Hole features for drilled holes.</dd>
+      <dt>“Use inches for this document.”</dt>
+      <dd>Save units, fastener standards and modeling preferences on this computer. Document settings override your personal defaults.</dd>
+      <dt>“Check that every sketch is fully defined.”</dt>
+      <dd>The agent can read Onshape’s solver status for all sketches in one request. It checks for <code>WELL_DEFINED</code> and flags missing results.</dd>
+      <dt>“Track the API calls for this change.”</dt>
+      <dd>Get a breakdown by tool, including retries and failed requests. Starting and finishing a task both happen locally.</dd>
+    </dl>
+  </section>
+
+  <section id="tools" class="shell split">
+    <div>
+      <h2>Tool reference</h2>
+      <p>Browse the <span id="total">51</span> tools available with full access. Discover native features such as Rib and sheet metal, edit FeatureScript, or add a mate in an assembly.</p>
+      <a class="more" href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/tools.md">Read the full reference ↗</a>
+    </div>
+    <div>
+      <input id="search" type="search" aria-label="Search tools" placeholder="Search tools or categories" maxlength="80">
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section id="access" class="shell split">
+    <div><h2>Access and privacy</h2><p>Review tool approvals and inspect changes before relying on a model.</p></div>
+    <div class="faq">
+      <details open><summary>What can my agent change?</summary><p>Full access is the default for new setups. Once approved, it lasts until revoked and covers every document your Onshape account and OAuth permissions allow. It includes file transfers, FeatureScript and raw API calls, including deletion. There’s no automatic checkpoint or local request limit.</p><p>Restricted access lets you choose one Part Studio, set a budget and expiry, or allow reads only. Connected clients share the same local grant.</p></details>
+      <details><summary>Where does my design data go?</summary><p>The local server talks directly to Onshape. Your assistant may send CAD data and images to its AI provider. This website never needs your credentials. <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/data.md">Privacy guide ↗</a></p></details>
+      <details><summary>How do I check my API allowance?</summary><p>Your private app uses its owner’s Onshape allowance. Ask for <code>usage_report</code> to see local attempts. Check Onshape for the official balance. A single modeling action can use several requests.</p></details>
+      <details><summary>What do I need for the beta?</summary><p>openVertex is free under the MIT license. You need an Onshape account with Developer settings and a supported local client. Onshape and AI provider fees may apply.</p><p>Use macOS, Linux with X11 or XWayland and an unlocked Secret Service keyring, or native Windows with Credential Manager. Windows support is experimental.</p></details>
+      <details><summary>How do I send feedback?</summary><p><a href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Open a GitHub issue ↗</a> for setup or modeling problems. Reports are public. Leave out credentials, document links and confidential designs.</p></details>
+    </div>
+  </section>
 </main>
-<footer class="shell"><a class="brand" href="#"><img src="mark.svg" alt="" width="28" height="28">openVertex</a><small>Independent open-source project. No affiliation with Onshape or AI providers.</small><a href="https://github.com/Cole-Abbott/openVertex/security">Security ↗</a></footer>
-</body></html>
+<footer class="shell">
+  <a class="brand" href="#"><img src="mark.svg" alt="" width="25" height="25">openVertex</a>
+  <small>Independent project. Unaffiliated with Onshape or AI providers.</small>
+  <a href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Feedback ↗</a>
+  <a href="https://github.com/Cole-Abbott/openVertex/security">Security ↗</a>
+</footer>
+</body>
+</html>

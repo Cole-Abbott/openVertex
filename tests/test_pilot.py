@@ -60,6 +60,10 @@ def setup(tmp_path, write=True, cap=20, fail=False):
             return httpx.Response(
                 200, json=[{"id": T.element_id, "elementType": "PARTSTUDIO", "name": "Keep me"}]
             )
+        if path.endswith("/sketches"):
+            return httpx.Response(
+                200, json={"sketches": [{"featureId": "F", "sketchSolveStatus": "WELL_DEFINED"}]}
+            )
         if path.endswith("/features"):
             return httpx.Response(
                 200, json={"feature": {"featureId": "F"}, "featureState": {"featureStatus": "OK"}}
@@ -101,8 +105,9 @@ async def test_checkpoint(tmp_path):
                 },
             )
             assert not r.is_error, r.content
-        assert log == ["elements", "versions", "features", "features"]
-        assert db.status()["used"] == 4
+            assert r.structured_content["solver_verified"]
+        assert log == ["elements", "versions", "features", "sketches", "features", "sketches"]
+        assert db.status()["used"] == 6
         assert (await c.call_tool("rename", {**BASE, "name": "Changed"})).is_error
         assert log[-1] == "elements"
 

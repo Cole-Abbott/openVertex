@@ -1,11 +1,11 @@
-"""Onshape pilot CLI for macOS."""
+"""Onshape desktop CLI for macOS, Linux and Windows."""
 
 import argparse
 import asyncio
 import json
 import os
-from pathlib import Path
 
+from .desktop_platform import ENTRY, credential_store, data_root
 from .errors import InputError
 from .pilot import Ledger, Pilot, Target
 
@@ -37,7 +37,7 @@ def main():
     from .errors import JamcpError
     from .server import build_server
 
-    parser = argparse.ArgumentParser(description="Onshape private beta for macOS")
+    parser = argparse.ArgumentParser(description="Onshape private desktop beta")
     sub = parser.add_subparsers(dest="action", required=True)
     for name in ("login", "status", "revoke", "logout", "serve", "full"):
         sub.add_parser(name)
@@ -51,7 +51,7 @@ def main():
     grant.add_argument("--calls", type=int, default=25)
     grant.add_argument("--hours", type=int, default=2)
     args = parser.parse_args()
-    root = Path.home() / "Library" / "Application Support" / "Onshape CAD Pilot"
+    root = data_root()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     db = Ledger(root / "usage.sqlite3")
     token = root / "oauth.json"
@@ -68,15 +68,12 @@ def main():
             state.pop("id", None)
             print(json.dumps(state, indent=2))
             return
-        from keyring.backends.macOS import Keyring
-
-        store = Keyring()
-        entry = ("Onshape CAD private beta", "oauth-client")
+        store = credential_store()
         if args.action == "logout":
             db.revoke()
             oauth.TokenStore(token).delete()
-            if store.get_password(*entry):
-                store.delete_password(*entry)
+            if store.get_password(*ENTRY):
+                store.delete_password(*ENTRY)
             print("Local access removed. Revoke the application in Onshape settings too.")
             return
         if args.action == "login":
@@ -87,7 +84,7 @@ def main():
             pair = [input("Private OAuth client ID: ").strip(), getpass("Client secret: ").strip()]
             check_pair(*pair)
         else:
-            raw = store.get_password(*entry)
+            raw = store.get_password(*ENTRY)
             if not raw or not token.is_file():
                 parser.error("Run login before serving.")
             pair = json.loads(raw)
@@ -126,7 +123,7 @@ def main():
                     ),
                 )
             )
-            store.set_password(*entry, json.dumps(pair))
+            store.set_password(*ENTRY, json.dumps(pair))
             if keep and db.status().get("id") == pending["id"]:
                 print("Signed in. Existing grant retained.")
             else:

@@ -15,6 +15,7 @@ from pydantic import Field
 
 from ..app import App
 from ..errors import JamcpError
+from ..preferences import for_call
 
 DocumentId = Annotated[
     str,
@@ -86,13 +87,17 @@ def make_registrar(mcp: MCPServer, app: App) -> Registrar:
             @functools.wraps(fn)
             async def wrapper(*args: Any, **kwargs: Any) -> Any:
                 try:
-                    if app.pilot and writes:
-                        async with app.pilot.lock:
+                    with (
+                        for_call(app.pilot, kwargs.get("document_id")),
+                        app.usage.tool(fn.__name__),
+                    ):
+                        if app.pilot and writes:
+                            async with app.pilot.lock:
+                                await app.pilot.before(app, fn.__name__, kwargs)
+                                return await fn(*args, **kwargs)
+                        if app.pilot:
                             await app.pilot.before(app, fn.__name__, kwargs)
-                            return await fn(*args, **kwargs)
-                    if app.pilot:
-                        await app.pilot.before(app, fn.__name__, kwargs)
-                    return await fn(*args, **kwargs)
+                        return await fn(*args, **kwargs)
                 except JamcpError as exc:
                     raise ToolError(str(exc)) from None
 

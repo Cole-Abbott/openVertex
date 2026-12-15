@@ -215,7 +215,7 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
                     "grouping": True,
                     # Lowercase on purpose: the live API rejects the uppercase spelling that
                     # its own OpenAPI spec documents (verified against Onshape, 400 otherwise).
-                    "units": "millimeter" if settings.units.length_unit == "mm" else "inch",
+                    "units": "millimeter" if app.units.length_unit == "mm" else "inch",
                     "partIds": ",".join(part_ids) if part_ids else None,
                 },
                 expect="bytes",

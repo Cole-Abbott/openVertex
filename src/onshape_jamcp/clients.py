@@ -10,7 +10,12 @@ from pathlib import Path
 
 NAME = "onshape-pilot"
 ARGS = ["-I", "-m", "onshape_jamcp.desktop", "serve"]
-CLIENTS = {"codex": "Codex", "claude": "Claude Code", "cursor": "Cursor"}
+CLIENTS = {
+    "codex": "Codex",
+    "claude": "Claude Code",
+    "cursor": "Cursor",
+    "antigravity": "Antigravity",
+}
 CONFLICT = "Registered from another folder"
 READY = "Ready to register"
 
@@ -18,7 +23,7 @@ READY = "Ready to register"
 def selected():
     key = os.environ.get("OPENVERTEX_CLIENT", "codex")
     if key not in CLIENTS:
-        raise ValueError("Choose codex, claude or cursor.")
+        raise ValueError("Choose codex, claude, cursor or antigravity.")
     return key
 
 
@@ -32,7 +37,7 @@ def _matches(entry):
         and entry.get("command") == sys.executable
         and entry.get("args") == ARGS
         and entry.get("type", "stdio") == "stdio"
-        and not any(entry.get(k) for k in ("url", "env", "envFile", "env_file"))
+        and not any(entry.get(k) for k in ("url", "serverUrl", "env", "envFile", "env_file"))
     )
 
 
@@ -42,6 +47,8 @@ def _json_client(client, install):
         if not cli:
             return "Claude Code CLI missing"
         path = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json"
+    elif client == "antigravity":
+        path = Path.home() / ".gemini" / "config" / "mcp_config.json"
     else:
         path = Path.home() / ".cursor" / "mcp.json"
     if path.is_symlink():
@@ -54,7 +61,21 @@ def _json_client(client, install):
     if not isinstance(servers, dict):
         raise ValueError("Invalid servers")
     if NAME in servers:
-        return "Registered" if _matches(servers[NAME]) else CONFLICT
+        entry = servers[NAME]
+        if not _matches(entry):
+            return CONFLICT
+        if client == "antigravity":
+            if entry.get("disabled"):
+                return "Disabled in Antigravity"
+            allowed = entry.get("enabledTools")
+            denied = entry.get("disabledTools", [])
+            if not isinstance(denied, list) or (
+                allowed is not None and not isinstance(allowed, list)
+            ):
+                raise ValueError("Invalid tool filters")
+            if "usage_report" in denied or (allowed is not None and "usage_report" not in allowed):
+                return "usage_report unavailable in Antigravity"
+        return "Registered"
     if not install:
         return READY
     if client == "claude":
@@ -83,7 +104,7 @@ def _json_client(client, install):
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
             tmp = Path(f.name)
         try:
-            tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+            tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             if original is None:
                 os.link(tmp, path)
             elif not path.is_symlink() and path.read_bytes() == original:
@@ -101,7 +122,9 @@ def _codex(install):
         return "Codex CLI missing"
 
     def run(*args):
-        return subprocess.run([cli, "mcp", *args], capture_output=True, text=True, timeout=10)
+        return subprocess.run(
+            [cli, "mcp", *args], capture_output=True, text=True, encoding="utf-8", timeout=10
+        )
 
     r = run("get", NAME, "--json")
     if r.returncode:

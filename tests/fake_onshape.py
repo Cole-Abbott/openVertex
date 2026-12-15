@@ -198,6 +198,16 @@ class FakeOnshape:
                     }
                 }
             )
+        if path == f"{base}/sketches" and method == "GET":
+            return self._json(
+                {
+                    "sketches": [
+                        {"featureId": f["featureId"], "sketchSolveStatus": "WELL_DEFINED"}
+                        for f in self.features
+                        if f.get("featureType") == "newSketch"
+                    ]
+                }
+            )
         if path == f"{base}/features" and method == "POST":
             body = json.loads(request.content)
             return self._add_feature(body["feature"])

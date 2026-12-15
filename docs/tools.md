@@ -15,23 +15,27 @@ Check the grant before modeling.
 
 ### `usage_report` 🔍
 
-Show access mode, local attempts, optional limits and checkpoint. No API call. Counts successful and failed REST attempts from this pilot only, not Onshape billing.
+Start a modeling task with action='start', inspect with 'status', then 'finish'. One task per server session. Counts local REST attempts including retries and failed requests by tool. No API call. Grant totals and limits are independent of tasks.
 
-_No parameters._
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `action` | 'status' \| 'start' \| 'finish' | no | Default: `status`. |
 
 <a id="tool-get_settings"></a>
 
 ### `get_settings` 🔍
 
-Show this server's active settings: the unit system every length uses (metric = mm by default, or imperial = inches), whether screenshots are sent to you for visual review, read-only mode, and the Onshape API target. Never reveals API keys. Call this first so you know which unit to use for lengths.
+Read local settings and effective CAD preferences without an API call. Supply the document ID before modeling to include project overrides. Numeric tool lengths use length_unit. Convert one-off user dimensions before passing numbers.
 
-_No parameters._
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `document_id` | string | no |  |
 
 <a id="tool-studio_audit"></a>
 
 ### `studio_audit` 🔍
 
-Return parts and feature tree with naming, regeneration and sketch checks in three reads. Pass all three IDs in full mode. Skip separate list_parts and list_features. Heuristic only. Confirm solver state in Onshape before claiming full definition.
+Return parts and feature tree with naming, regeneration and sketch checks. Three reads plus one solver read if sketches exist. Pass all three IDs in full mode. Skip separate list_parts and list_features. Only WELL_DEFINED verifies full definition. Review UNKNOWN and all other states.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -548,16 +552,17 @@ Editing requires a local write grant.
 
 ### `create_sketch` ✏️
 
-Create a sketch of 2D shapes on a plane or planar face. Point coordinates are [x, y] in the sketch's own axes, in the configured length unit (mm by default). Returns the sketch's feature_id, to pass to `extrude`. Tip: verify placement afterwards with get_part_properties or a screenshot.
+Create a sketch of 2D shapes on a plane or planar face. Point coordinates are [x, y] in the sketch's own axes, in the configured length unit (mm by default). Returns the feature_id for `extrude`. Combine perimeter and through slots in one sketch. One solver read by default. Use verify=false for batches followed by studio_audit.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `document_id` | string | yes | Onshape document ID: the 24-character hex string after /documents/ in the document URL. Get it from list_documents. |
 | `element_id` | string | yes | Element (tab) ID: the string after /e/ in the Onshape URL. Get it from get_document. |
-| `shapes` | array of SketchPoint \| Rectangle \| Circle \| Line \| Arc \| Polygon \| Hexagon | yes | Shapes: point, rectangle, circle, hexagon, line, arc or polygon. Closed shapes become regions that `extrude` can turn into solids. Sizes (diameter, radius, width, height, across_flats) may be variables such as '#shank_diameter': the sketch then follows the variable. |
+| `shapes` | array of SketchPoint \| Rectangle \| Circle \| Line \| Arc \| Polygon \| Hexagon \| Slot \| Profile | yes | Shapes: point, rectangle, circle, hexagon, line, arc, polygon, slot or profile. Closed shapes become regions that `extrude` can turn into solids. Sizes (diameter, radius, width, height, travel, radii, across_flats) can use variables like '#shank_diameter': the sketch then follows the variable. |
 | `plane` | string | no | 'Top' (XY plane), 'Front' (XZ plane) or 'Right' (YZ plane) of the origin, or the ID of a planar face / plane from get_body_details to sketch on an existing face. Default: `Top`. |
 | `name` | string | no | Default: `Sketch`. |
 | `workspace_id` | string | no | Workspace ID (the string after /w/ in the URL). Optional - defaults to the document's main workspace. |
+| `verify` | boolean | no | Default: `True`. |
 
 **Shape types** (`type` selects one). Coordinates are `[x, y]` in the sketch plane,
 in the configured length unit, or strings with a unit such as `"1.5 in"`:
@@ -606,6 +611,14 @@ in the configured length unit, or strings with a unit such as `"1.5 in"`:
   | `points` | array of array of number \| string | yes |  |
   | `closed` | boolean | no | Default: `True`. |
 
+- **`profile`** - Closed outline through virtual corners. Orthogonal sides have driving dimensions. Angled layouts anchor their vertices. Optional tangent fillets have editable radii.
+
+  | Field | Type | Required | Description |
+  |---|---|---|---|
+  | `construction` | boolean | no | Construction geometry is a reference only: it never forms extrudable regions. Default: `False`. |
+  | `points` | array of array of number \| string | yes |  |
+  | `radii` | array of number \| string | no | One radius per vertex. Zero keeps a sharp corner. |
+
 - **`rectangle`** - Axis-aligned rectangle: `corner1` plus either the opposite corner `corner2`, or a `width` (along +X) and `height` (along +Y), which may be variables like '#width'.
 
   | Field | Type | Required | Description |
@@ -625,11 +638,21 @@ in the configured length unit, or strings with a unit such as `"1.5 in"`:
   | `position` | array of number \| string | yes | [x, y] in the sketch plane, in the configured length unit (or strings with units, e.g. ['10 mm', '0.5 in']). |
   | `fixed` | boolean | no | Default: `True`. |
 
+- **`slot`** - Straight slot with tangent semicircular ends. Overall length is width plus travel.
+
+  | Field | Type | Required | Description |
+  |---|---|---|---|
+  | `construction` | boolean | no | Construction geometry is a reference only: it never forms extrudable regions. Default: `False`. |
+  | `start` | array of number \| string | yes | Anchored center of the first cap. Travel goes along +X or +Y. |
+  | `width` | number \| string | yes | Number in the configured length unit, a string like '12.5 mm' / '0.5 in', or a Part Studio variable such as '#diameter' (the sketch then follows the variable). |
+  | `travel` | number \| string | yes | Center-to-center distance between caps. |
+  | `axis` | 'x' \| 'y' | no | Default: `x`. |
+
 <a id="tool-extrude"></a>
 
 ### `extrude` ✏️
 
-Extrude all closed regions of a sketch into a solid, or cut with it (operation 'remove'). The default direction follows the sketch plane's normal. For a sketch on a part's own face that normal points OUT of the part, so to cut a hole or pocket INTO the part pass opposite_direction=true (verified on live Onshape; without it nothing is cut). Always confirm with get_part_properties - the volume must drop. For operation 'new' the reply lists the created parts (parts_created) and names them when part_name is given.
+Extrude outer regions, leaving nested slots open, or cut with the sketch (operation 'remove'). The default direction follows the sketch plane's normal. For a sketch on a part's own face that normal points OUT of the part, so to cut a hole or pocket INTO the part pass opposite_direction=true (verified on live Onshape; without it nothing is cut). Always confirm with get_part_properties - the volume must drop. For operation 'new' the reply lists the created parts (parts_created) and names them when part_name is given.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

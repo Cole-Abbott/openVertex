@@ -14,6 +14,8 @@ import httpx
 
 from . import names
 from .errors import ConfigError, InputError
+from .solver import verify_sketches
+from .usage import record_attempt
 
 READ = frozenset(
     [
@@ -184,6 +186,7 @@ class Pilot(httpx.AsyncBaseTransport):
                     ps + s
                     for s in (
                         "/features",
+                        "/sketches",
                         "/featurespecs",
                         "/bodydetails",
                         "/massproperties",
@@ -235,6 +238,7 @@ class Pilot(httpx.AsyncBaseTransport):
             ):
                 raise ConfigError(DENIED)
             self.ledger.reserve(self.key)
+            record_attempt()
         else:
             match = re.fullmatch(r"/api/v[0-9]+(/.*)", url.path)
             if (
@@ -244,6 +248,7 @@ class Pilot(httpx.AsyncBaseTransport):
             ):
                 raise ConfigError(DENIED)
             self.ledger.reserve(self.key)
+            record_attempt()
         response = await self.inner.handle_async_request(request)
         if response.is_redirect and not self.full:
             await response.aclose()
@@ -344,21 +349,16 @@ async def elements(app, t):
 
 
 def register(tool, app, pilot):
-    @tool(title="Local grant and usage", read_only=True)
-    async def usage_report() -> dict[str, object]:
-        """Show access mode, local attempts, optional limits and checkpoint. No API call.
-        Counts successful and failed REST attempts from this pilot only, not Onshape billing."""
-        return {**pilot.current(), "checkpoint": pilot.version}
-
     @tool(title="Check Part Studio handoff", read_only=True)
     async def studio_audit(
         document_id: str | None = None,
         workspace_id: str | None = None,
         element_id: str | None = None,
     ) -> dict[str, object]:
-        """Return parts and feature tree with naming, regeneration and sketch checks in three
-        reads. Pass all three IDs in full mode. Skip separate list_parts and list_features.
-        Heuristic only. Confirm solver state in Onshape before claiming full definition."""
+        """Return parts and feature tree with naming, regeneration and sketch checks. Three reads
+        plus one solver read if sketches exist. Pass all three IDs in full mode. Skip separate
+        list_parts and list_features.
+        Only WELL_DEFINED verifies full definition. Review UNKNOWN and all other states."""
         t = pilot.target
         if pilot.full or any(v is not None for v in (document_id, workspace_id, element_id)):
             chosen = Target.parse(
@@ -375,8 +375,10 @@ def register(tool, app, pilot):
         from .tools.inspection import feature_summary, part_summary
 
         app.remember_elements(t.document_id, t.workspace_id, [tab])
+        review = audit(tab, parts, tree)
+        await verify_sketches(app.client, t.base, review["sketches"])
         return {
-            **audit(tab, parts, tree),
+            **review,
             **feature_summary(tree),
             **part_summary(parts),
             "revision": tree.get("sourceMicroversion"),
@@ -426,6 +428,7 @@ def audit(tab, parts, tree):
         sketches.append(
             {
                 "name": f.get("name"),
+                "feature_id": f.get("featureId"),
                 "no_local_constraints": loose,
                 "only_directional_relations": directional_only,
                 "constraint_count": len(cs),

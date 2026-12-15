@@ -3,6 +3,7 @@
 from mcp.server.mcpserver import MCPServer
 
 from ..app import App
+from ..usage import register_usage
 from . import (
     assembly,
     configurations,
@@ -25,6 +26,7 @@ from .common import make_registrar
 
 def register_all(mcp: MCPServer, app: App) -> None:
     tool = make_registrar(mcp, app)
+    register_usage(tool, app)
     if app.pilot:
         from ..pilot import register
 

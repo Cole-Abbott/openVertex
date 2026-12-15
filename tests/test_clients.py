@@ -8,31 +8,38 @@ from onshape_jamcp import clients as c
 from onshape_jamcp import oauth
 from onshape_jamcp import setup_ui as ui
 
+JSON_CLIENTS = [("cursor", ".cursor/mcp.json"), ("antigravity", ".gemini/config/mcp_config.json")]
 
-def test_cursor_safe_merge(tmp_path, monkeypatch):
+
+@pytest.mark.parametrize("client,relative", JSON_CLIENTS)
+def test_json_safe_merge(tmp_path, monkeypatch, client, relative):
     monkeypatch.setenv("HOME", str(tmp_path))
-    path = tmp_path / ".cursor" / "mcp.json"
-    assert c.registration(client="cursor") == c.READY and not path.exists()
-    path.parent.mkdir()
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    path = tmp_path / relative
+    assert c.registration(client=client) == c.READY and not path.exists()
+    path.parent.mkdir(parents=True)
     path.write_text('{"mcpServers":{"other":{"command":"existing"}},"keep":42}')
-    assert c.registration(True, "cursor") == "Registered"
+    assert c.registration(True, client) == "Registered"
     data = json.loads(path.read_text())
     assert data["keep"] == 42 and "other" in data["mcpServers"]
     assert data["mcpServers"][c.NAME] == {"command": sys.executable, "args": c.ARGS}
-    assert path.stat().st_mode & 0o777 == 0o600
-    assert c.registration(True, "cursor") == "Registered"
+    if sys.platform != "win32":
+        assert path.stat().st_mode & 0o777 == 0o600
+    assert c.registration(True, client) == "Registered"
 
 
 @pytest.mark.parametrize(
     "raw",
     ["invalid", '{"mcpServers":null}', '{"mcpServers":{"onshape-pilot":{"command":"other"}}}'],
 )
-def test_cursor_preserves_conflicting_config(tmp_path, monkeypatch, raw):
+@pytest.mark.parametrize("client,relative", JSON_CLIENTS)
+def test_json_preserves_conflicting_config(tmp_path, monkeypatch, raw, client, relative):
     monkeypatch.setenv("HOME", str(tmp_path))
-    path = tmp_path / ".cursor" / "mcp.json"
-    path.parent.mkdir()
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True)
     path.write_text(raw)
-    assert c.registration(True, "cursor") not in (c.READY, "Registered")
+    assert c.registration(True, client) not in (c.READY, "Registered")
     assert path.read_text() == raw
 
 
@@ -94,3 +101,24 @@ def test_redact_oauth_error():
         )
         == "HTTP 401"
     )
+
+
+@pytest.mark.parametrize(
+    "overrides,expected",
+    [
+        ({"disabled": True}, "Disabled in Antigravity"),
+        ({"serverUrl": "https://example.org"}, c.CONFLICT),
+        ({"disabledTools": ["usage_report"]}, "usage_report unavailable in Antigravity"),
+        ({"enabledTools": ["usage_report"]}, "Registered"),
+        ({"disabledTools": ["extrude"]}, "Registered"),
+    ],
+)
+def test_antigravity_preserves_settings(tmp_path, monkeypatch, overrides, expected):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    path = tmp_path / ".gemini/config/mcp_config.json"
+    path.parent.mkdir(parents=True)
+    original = json.dumps({"mcpServers": {c.NAME: {**c.server_config(), **overrides}}})
+    path.write_text(original)
+    assert c.registration(True, "antigravity") == expected
+    assert path.read_text() == original

@@ -1,4 +1,4 @@
-"""Interactive macOS setup for the desktop server. No grant operations over MCP."""
+"""Interactive setup for the desktop server. No grant operations over MCP."""
 
 import asyncio
 import json
@@ -17,10 +17,10 @@ from . import oauth
 from .clients import CLIENTS, registration, selected
 from .config import Settings
 from .desktop import check_pair
+from .desktop_platform import ENTRY, STORE_HELP, credential_store, data_root
 from .errors import InputError, JamcpError
 from .pilot import Ledger, Target
 
-ENTRY = ("Onshape CAD private beta", "oauth-client")
 CALLBACK = "http://localhost:18339/callback"
 DEVELOPER = "https://cad.onshape.com/user/developer"
 
@@ -69,7 +69,7 @@ def connect(root, db, store, pair):
         store.set_password(*ENTRY, json.dumps(pair))
         oauth.TokenStore(root / "oauth.json").save(tokens)
         if not saved(store, root):
-            raise InputError("Sign-in could not be saved. Check Keychain access.")
+            raise InputError("Sign-in could not be saved. " + STORE_HELP)
 
 
 def link(target):
@@ -186,10 +186,7 @@ class Window:
                         " browser consent and port 18339."
                     )
                 else:
-                    msg = (
-                        "Could not complete setup. Check macOS Keychain"
-                        " access and client installation."
-                    )
+                    msg = "Check your client installation. " + STORE_HELP
                 q.put((False, msg))
 
         def poll():
@@ -228,7 +225,7 @@ class Window:
                 for key, name in CLIENTS.items()
             ]
         )
-        self.text("Connected clients share this Mac’s sign-in, access and request count.")
+        self.text("Connected clients share this computer’s sign-in, access and request count.")
         self.text(
             "1    Onshape   ·   " + ("Sign-in saved" if self.connected else "Sign-in required"), 15
         )
@@ -276,7 +273,8 @@ class Window:
             )
         if ready:
             self.text(
-                f"Return to chat and say “Verify openVertex locally.” If {label} cannot "
+                f"Return to chat and ask your agent to verify openVertex and walk you through "
+                f"CAD preferences. If {label} cannot "
                 f"see onshape-pilot, check MCP settings or reopen {label}."
             )
         self.actions(("Refresh", self.refresh), ("Close", self.win.destroy))
@@ -295,8 +293,8 @@ class Window:
 
     def sign_out(self):
         if not messagebox.askyesno(
-            "Sign out on this Mac?",
-            "Revoke local access for all clients and remove the saved sign-in and Keychain pair? "
+            "Sign out on this computer?",
+            "Revoke local access for all clients and remove the saved sign-in and keys? "
             "Files and usage history remain. Revoke the app in Onshape → My account → "
             "Applications to end remote authorization.",
         ):
@@ -324,7 +322,7 @@ class Window:
         if messagebox.askyesno(
             f"Register in {CLIENTS[self.client]}",
             (
-                f"Add onshape-pilot to this Mac’s {CLIENTS[self.client]}"
+                f"Add onshape-pilot to this computer’s {CLIENTS[self.client]}"
                 " configuration? This leaves other connections enabled."
             ),
         ):
@@ -385,10 +383,7 @@ class Window:
             "If you lost the secret, check your password manager before replacing it."
         )
         self.text("3    Sign in below and authorize in the browser.", 15)
-        self.text(
-            "Return here and wait for Sign-in saved. If macOS asks, allow Keychain "
-            "access for this setup."
-        )
+        self.text("Return here and wait for Sign-in saved. Unlock your keyring if prompted.")
 
         def go():
             pair = [cid.get().strip(), secret.get().strip()]
@@ -460,12 +455,17 @@ class Window:
 
 
 def main():
-    from keyring.backends.macOS import Keyring
-
-    root = Path.home() / "Library" / "Application Support" / "Onshape CAD Pilot"
+    root = data_root()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     win = tk.Tk()
-    Window(win, root, Keyring())
+    try:
+        store = credential_store()
+    except JamcpError as exc:
+        win.withdraw()
+        messagebox.showerror("openVertex · Credential store unavailable", str(exc), parent=win)
+        win.destroy()
+        return
+    Window(win, root, store)
     win.mainloop()
 
 

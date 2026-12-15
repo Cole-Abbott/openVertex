@@ -9,6 +9,7 @@ from .. import features, names, sketch
 from ..app import App
 from ..client import q
 from ..errors import InputError, OnshapeError
+from ..solver import verify_sketches
 from .common import DocumentId, ElementId, FeatureId, Registrar, WorkspaceId
 
 Length = Annotated[
@@ -49,9 +50,11 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
             Field(
                 min_length=1,
                 max_length=sketch.MAX_SHAPES,
-                description="Shapes: point, rectangle, circle, hexagon, line, arc or polygon. "
+                description="Shapes: point, rectangle, circle, hexagon, line, arc, polygon, "
+                "slot or profile. "
                 "Closed shapes become regions that `extrude` can turn into solids. Sizes "
-                "(diameter, radius, width, height, across_flats) may be variables such as "
+                "(diameter, radius, width, height, travel, radii, across_flats) can use "
+                "variables like "
                 "'#shank_diameter': the sketch then follows the variable.",
             ),
         ],
@@ -65,11 +68,12 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         ] = "Top",
         name: Annotated[str, Field(min_length=1, max_length=100)] = "Sketch",
         workspace_id: WorkspaceId = None,
+        verify: bool = True,
     ) -> dict[str, Any]:
         """Create a sketch of 2D shapes on a plane or planar face. Point coordinates are [x, y]
         in the sketch's own axes, in the configured length unit (mm by default). Returns the
-        sketch's feature_id, to pass to `extrude`. Tip: verify placement afterwards with
-        get_part_properties or a screenshot."""
+        feature_id for `extrude`. Combine perimeter and through slots in one sketch.
+        One solver read by default. Use verify=false for batches followed by studio_audit."""
         wid = await app.workspace(document_id, workspace_id)
         plane_id = await app.plane_id(document_id, wid, element_id, plane)
         values: dict[str, float] = {}
@@ -95,6 +99,12 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         body = sketch.build_sketch_feature(name, plane_id, shapes, app.units, values)
         result = await add(document_id, element_id, wid, body)
         result["plane"] = plane
+        if verify and result["status"] != "ERROR":
+            await verify_sketches(
+                app.client, f"/d/{q(document_id)}/w/{q(wid)}/e/{q(element_id)}", [result]
+            )
+        else:
+            result.update(solver_status="UNCHECKED", solver_verified=False)
         return result
 
     @tool(title="Extrude sketch", writes=True)
@@ -150,7 +160,7 @@ def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
         ] = None,
         workspace_id: WorkspaceId = None,
     ) -> dict[str, Any]:
-        """Extrude all closed regions of a sketch into a solid, or cut with it (operation
+        """Extrude outer regions, leaving nested slots open, or cut with the sketch (operation
         'remove'). The default direction follows the sketch plane's normal. For a sketch on a
         part's own face that normal points OUT of the part, so to cut a hole or pocket INTO the
         part pass opposite_direction=true (verified on live Onshape; without it nothing is

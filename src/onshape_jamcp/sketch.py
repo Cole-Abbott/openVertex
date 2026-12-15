@@ -13,6 +13,7 @@ reshapes the sketch. The initial geometry uses the variable's current value, whi
 looks up and passes in ``variables`` (meters).
 """
 
+import cmath
 import math
 import re
 from collections.abc import Mapping
@@ -46,10 +47,12 @@ def referenced_variables(shapes: list["Shape"]) -> set[str]:
     """Names of every ``#variable`` used as a size in ``shapes``."""
     found: set[str] = set()
     for shape in shapes:
-        for field in ("radius", "diameter", "width", "height", "across_flats"):
+        for field in ("radius", "diameter", "width", "height", "travel", "across_flats"):
             name = variable_name(getattr(shape, field, None))
             if name:
                 found.add(name)
+        if isinstance(shape, Profile):
+            found.update(name for r in shape.radii or [] if (name := variable_name(r)))
     return found
 
 
@@ -123,6 +126,29 @@ class Arc(_Shape):
     )
 
 
+class Slot(_Shape):
+    """Straight slot with tangent semicircular ends. Overall length is width plus travel."""
+
+    type: Literal["slot"]
+    start: Point = Field(
+        description="Anchored center of the first cap. Travel goes along +X or +Y."
+    )
+    width: Length
+    travel: Length = Field(description="Center-to-center distance between caps.")
+    axis: Literal["x", "y"] = "x"
+
+
+class Profile(_Shape):
+    """Closed outline through virtual corners. Orthogonal sides have driving dimensions.
+    Angled layouts anchor their vertices. Optional tangent fillets have editable radii."""
+
+    type: Literal["profile"]
+    points: Annotated[list[Point], Field(min_length=3, max_length=200)]
+    radii: list[Length] | None = Field(
+        default=None, description="One radius per vertex. Zero keeps a sharp corner."
+    )
+
+
 class Polygon(_Shape):
     """Polyline through `points`; closed by default."""
 
@@ -141,8 +167,18 @@ class Hexagon(_Shape):
 
 
 Shape = Annotated[
-    SketchPoint | Rectangle | Circle | Line | Arc | Polygon | Hexagon, Field(discriminator="type")
+    SketchPoint | Rectangle | Circle | Line | Arc | Polygon | Hexagon | Slot | Profile,
+    Field(discriminator="type"),
 ]
+
+
+def _intersect(p: complex, u: complex, q: complex, v: complex) -> bool:
+    """Check non-adjacent perimeter segments p..p+u and q..q+v."""
+    a, b = (q - p) / u, (q + v - p) / u
+    c, d = (p - q) / v, (p + u - q) / v
+    if abs(a.imag) < _EPS and abs(b.imag) < _EPS:
+        return min(a.real, b.real) <= 1 and max(a.real, b.real) >= 0
+    return a.imag * b.imag <= 0 and c.imag * d.imag <= 0
 
 
 class _Builder:
@@ -305,6 +341,10 @@ class _Builder:
             )
             if shape.fixed:
                 self._constrain("FIX", key + ".anchor", key)
+        elif isinstance(shape, Slot):
+            self._slot(shape, label)
+        elif isinstance(shape, Profile):
+            self._profile(shape, label)
         elif isinstance(shape, Rectangle):
             self._rectangle(shape, label)
         elif isinstance(shape, Circle):
@@ -355,6 +395,132 @@ class _Builder:
             self._coincident(f"{ids[i]}.end", f"{ids[i + 1]}.start", f"{prefix}.join{i}")
         if closed:
             self._coincident(f"{ids[-1]}.end", f"{ids[0]}.start", f"{prefix}.join{count - 1}")
+
+    def _slot(self, shape: Slot, label: str) -> None:
+        x, y = self._pt(shape.start, label)
+        width, width_expr = self._size(shape.width, label + ".width")
+        travel, travel_expr = self._size(shape.travel, label + ".travel")
+        if not all(math.isfinite(n) and n > _EPS for n in (width, travel)):
+            raise InputError(f"{label}: width and travel must be positive finite lengths.")
+        radius = width / 2
+        horizontal = shape.axis == "x"
+        phi = 0 if horizontal else math.pi / 2
+
+        def at(u, v):
+            return (x + u, y + v) if horizontal else (x - v, y + u)
+
+        prefix = self._next_id("slot")
+        ids = [f"{prefix}.{i}" for i in range(4)]
+        a, b, c, d = ids
+        self._line(a, at(0, -radius), at(travel, -radius), shape.construction)
+        self._arc(
+            b, at(travel, 0), radius, phi - math.pi / 2, phi + math.pi / 2, shape.construction
+        )
+        self._line(c, at(travel, radius), at(0, radius), shape.construction)
+        self._arc(d, at(0, 0), radius, phi + math.pi / 2, phi + 3 * math.pi / 2, shape.construction)
+        for i, key in enumerate(ids):
+            prev = ids[i - 1]
+            self._coincident(prev + ".end", key + ".start", key + ".join")
+            self._constrain("TANGENT", key + ".tan", prev, key)
+        for key in (a, c):
+            self._constrain("HORIZONTAL" if horizontal else "VERTICAL", key + ".dir", key)
+        self._constrain("FIX", d + ".anchor", d + ".center")
+        self._dimension(
+            "LENGTH", a + ".travel", a, travel_expr or self.units.length_expression(shape.travel)
+        )
+        self._dimension(
+            "RADIUS",
+            b + ".radius",
+            b,
+            f"{width_expr} / 2"
+            if width_expr
+            else self.units.length_expression(self.units.from_meters(radius)),
+        )
+
+    def _profile(self, shape: Profile, label: str) -> None:
+        # Work in the sketch plane. Multiplication by 1j rotates a vector 90 degrees.
+        points = [complex(*self._pt(p, label)) for p in shape.points]
+        n = len(points)
+        if shape.radii is not None and len(shape.radii) != n:
+            raise InputError(f"{label}: give one radius per vertex (0 for sharp).")
+        radii = [self._size(r, label + ".radii") for r in (shape.radii or [0] * n)]
+        vectors = [points[(i + 1) % n] - p for i, p in enumerate(points)]
+        if any(abs(v) < _EPS or not math.isfinite(abs(v)) for v in vectors):
+            raise InputError(f"{label}: invalid edge. Omit the repeated closing point.")
+        directions = [v / abs(v) for v in vectors]
+        turns = [cmath.phase(u * directions[i - 1].conjugate()) for i, u in enumerate(directions)]
+        if any(abs(math.sin(t)) < _EPS for t in turns):
+            raise InputError(f"{label}: remove collinear or reversing corners.")
+        offsets = []
+        for (r, expr), turn in zip(radii, turns, strict=True):
+            if not math.isfinite(r) or r < 0 or (r < _EPS and (expr or r)):
+                raise InputError(f"{label}: use positive fillet radii or literal zero.")
+            offsets.append(r * math.tan(abs(turn) / 2))
+        for i, v in enumerate(vectors):
+            if offsets[i] + offsets[(i + 1) % n] >= abs(v) - _EPS:
+                raise InputError(f"{label}: corner radii consume edge {i}.")
+            for j in range(i + 2, n):
+                if i == 0 and j == n - 1:
+                    continue
+                if _intersect(points[i], v, points[j], vectors[j]):
+                    raise InputError(f"{label}: edges {i} and {j} intersect.")
+
+        def xy(p):
+            return p.real, p.imag
+
+        # Dimension the original perimeter so editing a radius preserves overall size.
+        rounded = any(offsets)
+        self._polyline([xy(p) for p in points], True, rounded or shape.construction, label)
+        layout = [f"poly{self._counters['poly']}.{i}" for i in range(n)]
+        if all(v.real == 0 or v.imag == 0 for v in vectors):
+            self._constrain("FIX", layout[0] + ".anchor", layout[0] + ".start")
+            # Closure determines one horizontal and one vertical length.
+            seen = set()
+            for i in reversed(range(n)):
+                key = layout[i]
+                axis = "HORIZONTAL" if vectors[i].imag == 0 else "VERTICAL"
+                self._constrain(axis, key + ".dir", key)
+                if axis in seen:
+                    length = self.units.from_meters(abs(vectors[i]))
+                    self._dimension(
+                        "LENGTH", key + ".size", key, self.units.length_expression(length)
+                    )
+                seen.add(axis)
+        else:
+            for key in layout:
+                self._constrain("FIX", key + ".anchor", key + ".start")
+        if not rounded:
+            return
+        edges = [k + ".edge" for k in layout]
+        before = [p - offsets[i] * directions[i - 1] for i, p in enumerate(points)]
+        after = [p + offsets[i] * directions[i] for i, p in enumerate(points)]
+        for i, key in enumerate(edges):
+            self._line(key, xy(after[i]), xy(before[(i + 1) % n]), shape.construction)
+        for i, (radius, expr) in enumerate(radii):
+            corner = layout[i] + ".start"
+            prev, cur = edges[i - 1], edges[i]
+            if not radius:
+                self._coincident(corner, prev + ".end", prev + ".endJoin")
+                self._coincident(corner, cur + ".start", cur + ".startJoin")
+                continue
+            # Keep the virtual sharp corner on both extended sides. Onshape arcs
+            # run counterclockwise, so right turns swap their endpoint references.
+            turn = turns[i]
+            center = before[i] + 1j * directions[i - 1] * math.copysign(radius, turn)
+            start = cmath.phase((before[i] if turn > 0 else after[i]) - center)
+            key = layout[i] + ".arc"
+            self._arc(key, xy(center), radius, start, start + abs(turn), shape.construction)
+            self._dimension(
+                "RADIUS",
+                key + ".size",
+                key,
+                expr or self.units.length_expression(self.units.from_meters(radius)),
+            )
+            first, last = (".start", ".end") if turn > 0 else (".end", ".start")
+            for edge, end, tip in ((prev, ".end", first), (cur, ".start", last)):
+                self._coincident(corner, edge, key + tip + ".side")
+                self._coincident(edge + end, key + tip, key + tip + ".join")
+                self._constrain("TANGENT", key + tip + ".tan", edge, key)
 
     def _rectangle(self, shape: Rectangle, label: str) -> None:
         x1, y1 = self._pt(shape.corner1, f"{label}.corner1")

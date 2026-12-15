@@ -140,6 +140,9 @@ class OnshapeClient:
     def __init__(
         self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
     ) -> None:
+        from .pilot import Pilot
+
+        self._counts_at_transport = isinstance(transport, Pilot)
         self._settings = settings
         self._base = urlsplit(settings.base_url)
         self._http = httpx.AsyncClient(
@@ -303,6 +306,10 @@ class OnshapeClient:
             )
             try:
                 log.debug("%s %s", method, urlsplit(url).path)
+                if not self._counts_at_transport:
+                    from .usage import record_attempt
+
+                    record_attempt()
                 response = await self._http.request(
                     method,
                     url,

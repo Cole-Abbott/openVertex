@@ -42,7 +42,8 @@ class TestRegistration:
     async def test_tool_catalog(self, make_server):
         async with Client(make_server()) as client:
             tools = {t.name: t for t in (await client.list_tools()).tools}
-        assert len(tools) == 49
+        assert len(tools) == 50
+        assert "usage_report" in tools
         assert tools["get_settings"].annotations.read_only_hint is True
         assert tools["list_custom_features"].annotations.read_only_hint is True
         assert tools["delete_feature"].annotations.destructive_hint is True

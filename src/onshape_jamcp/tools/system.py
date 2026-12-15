@@ -6,17 +6,24 @@ from mcp.server.mcpserver import MCPServer
 
 from ..app import App
 from ..errors import OnshapeError
+from ..preferences import ACTIVE, DEFAULTS
 from .common import Registrar
 
 
 def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
     @tool(title="Get server settings", read_only=True)
-    async def get_settings() -> dict[str, Any]:
-        """Show this server's active settings: the unit system every length uses (metric = mm by
-        default, or imperial = inches), whether screenshots are sent to you for visual review,
-        read-only mode, and the Onshape API target. Never reveals API keys. Call this first so
-        you know which unit to use for lengths."""
-        return app.settings.public_dict()
+    async def get_settings(document_id: str | None = None) -> dict[str, Any]:
+        """Read local settings and effective CAD preferences without an API call. Supply the
+        document ID before modeling to include project overrides. Numeric tool lengths use
+        length_unit. Convert one-off user dimensions before passing numbers."""
+        settings = app.settings.public_dict()
+        profile = ACTIVE.get() or {**DEFAULTS, "units": app.units.length_unit}
+        return {
+            **settings,
+            "length_unit": app.units.length_unit,
+            "units": app.units.name,
+            "cad_preferences": profile,
+        }
 
     @tool(title="Check Onshape connection", read_only=True)
     async def whoami() -> dict[str, Any]:

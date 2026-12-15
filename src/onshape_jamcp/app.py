@@ -11,7 +11,8 @@ from . import configurations, features, fs, names
 from .client import OnshapeClient, q
 from .config import Settings
 from .errors import ConfigError, InputError, OnshapeError
-from .units import UnitSystem
+from .preferences import ACTIVE
+from .units import UnitSystem, parse_unit_system
 
 #: World directions for a linear pattern: the origin plane whose normal points along the axis,
 #: and whether that normal has to be flipped to point along +axis (checked live).
@@ -26,6 +27,9 @@ class App:
     ) -> None:
         self.settings = settings
         from .pilot import Pilot
+        from .usage import TaskUsage
+
+        self.usage = TaskUsage()
 
         self.pilot = transport if isinstance(transport, Pilot) else None
         self._transport = transport
@@ -38,7 +42,8 @@ class App:
 
     @property
     def units(self) -> UnitSystem:
-        return self.settings.units
+        profile = ACTIVE.get()
+        return parse_unit_system(profile["units"]) if profile else self.settings.units
 
     @property
     def client(self) -> OnshapeClient:

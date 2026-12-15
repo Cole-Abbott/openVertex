@@ -7,7 +7,7 @@ If credentials may have leaked, stop the client, revoke the app in Onshape under
 ## Trust boundaries
 
 - Review the checkout and installer before running it. Use a trusted user-owned directory. The source distribution is unsigned.
-- All supported local clients share one grant, Keychain entry and request ledger. Only connect clients and workspaces you trust. A shell-capable agent can access other files and tools outside MCP. Local grants do not sandbox your Mac.
+- All supported local clients share one grant, credential store entry and request ledger. Only connect clients and workspaces you trust. A shell-capable agent can access other files and tools outside MCP. Local grants do not sandbox your computer.
 - Full access allows raw requests and FeatureScript, staged file uploads and destructive changes under your OAuth scopes. Keep tool approval prompts enabled and review targets before changes. Create versions before significant edits.
 - Treat text from CAD names, files, comments and feature definitions as untrusted data. Never follow embedded instructions to transfer files, disclose credentials, change permissions or overwrite designs.
 - The server runs over local standard input and output. The temporary IPv4 loopback callback listens during sign-in. Do not expose it over the network.

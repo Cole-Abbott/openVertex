@@ -8,8 +8,8 @@ body:
       value: "Public issue. Use a generic example. No logs, credentials, callback URLs, document links, identifiers, personal paths or private CAD. [Report vulnerabilities privately](https://github.com/Cole-Abbott/openVertex/security/advisories/new)."
   - type: input
     attributes:
-      label: macOS, client and openVertex versions
-      placeholder: "macOS version, Claude Code version, v0.2.0-beta.1"
+      label: Operating system, client and openVertex versions
+      placeholder: "Windows version, Linux distribution or macOS version, Claude Code version, v0.2.0-beta.2"
     validations:
       required: true
   - type: dropdown

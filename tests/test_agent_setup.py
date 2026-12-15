@@ -60,6 +60,8 @@ build_server(Settings.from_env({}),transport=Pilot(db,httpx.MockTransport(deny))
 def test_open_shares_only_public_form_values(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
+    monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(agent, "credential_store", object)
     captured = {}
 
     def launch(*args, **kwargs):

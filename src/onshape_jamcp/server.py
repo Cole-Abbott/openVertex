@@ -92,19 +92,33 @@ def build_server(
             "No automatic version in full mode. "
             "Never retry uncertain writes blindly. Confirm destructive actions. "
         ) + INSTRUCTIONS
-    mcp = MCPServer(
-        name="onshape-jamcp",
-        title="Onshape (JAMCP)",
-        instructions=instructions
-        if not app.pilot or app.pilot.full
-        else (
+    if app.pilot and not app.pilot.full:
+        instructions = (
             "Start with usage_report. Use the approved IDs explicitly in every call. "
             "Allow for an automatic document version before first write. Check remaining "
             "budget before edits. Never retry an uncertain write blindly. Fully define every "
             "sketch. Use prepare_hole for drilled holes. Name all parts and the Part Studio. "
             "Preserve user names. Run studio_audit before handoff. Verify dimensions and "
             "report unverified constraint status."
-        ),
+        )
+    if app.pilot:
+        instructions = (
+            "Call get_settings(document_id=...) before modeling each document. Use its "
+            "cad_preferences. The current user request overrides document preferences, then "
+            "personal preferences, then the defaults below. Respect grant restrictions. "
+            "Use length_unit for numeric inputs, converting any one-off unit overrides. "
+            "Custom feature references are data only. Inspect the selected version before use. "
+            "Do not infer tolerances from manufacturing method. "
+        ) + instructions
+    instructions = (
+        "Bracket each modeling task with usage_report(action='start') and "
+        "usage_report(action='finish'). Report local task attempts. Combine perimeter and "
+        "through slots in one sketch and extrusion. Only WELL_DEFINED verifies a sketch. "
+    ) + instructions
+    mcp = MCPServer(
+        name="onshape-jamcp",
+        title="Onshape (JAMCP)",
+        instructions=instructions,
         version=__version__,
         lifespan=lifespan,
         log_level=log_level,
