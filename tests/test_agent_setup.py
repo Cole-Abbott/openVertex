@@ -47,7 +47,7 @@ build_server(Settings.from_env({}),transport=Pilot(db,httpx.MockTransport(deny))
     launch = StdioServerParameters(command=sys.executable, args=["-I", "-c", code, str(db.path)])
     result = await agent.verify(launch)
     if editable is None:
-        assert result["tools"] == 57 and result["mode"] == "full"
+        assert result["tools"] == 58 and result["mode"] == "full"
         assert result["remaining"] is None
     else:
         assert result["tools"] == (27 if editable else 13)

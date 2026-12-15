@@ -17,6 +17,7 @@ const catalog = {
     "add_drawing_views",
     "dimension_drawing",
     "annotate_drawing",
+    "add_drawing_gdt",
     "export_drawing"
   ],
   "Assemblies and configurations": [

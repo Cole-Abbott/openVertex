@@ -15,6 +15,7 @@ from onshape_jamcp.tools import drawings as dr
 T = Target("a" * 24, "b" * 24, "c" * 24)
 BASE = vars(T)
 TOOLS = {
+    "add_drawing_gdt",
     "create_drawing",
     "dimension_drawing",
     "annotate_drawing",
@@ -270,3 +271,82 @@ async def test_template_selection(tmp_path):
         assert await create(template=BASE) == T.element_id
         assert await create(template="blank") is None
         assert len(bodies) == 6
+
+
+async def test_gdt_is_opt_in_and_native(tmp_path):
+    calls = []
+
+    def handle(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(
+            200,
+            json={
+                "id": "job",
+                "requestState": "DONE",
+                "output": {"status": "OK", "results": [{"status": "OK"}, {"status": "OK"}]},
+            },
+        )
+
+    target = dict(view_id="v", deterministic_id="edge", coordinate=[0, 0.001, 0], snap="ModeNear")
+    frame = dict(
+        characteristic="position",
+        diameter=True,
+        tolerance="0.020",
+        modifier="MMC",
+        datums=[{"label": "A"}, {"label": "B", "boundary": "MMB"}],
+    )
+    args = dict(
+        **BASE,
+        datums=[dict(label="A", position=[2, 3], target=target)],
+        controls=[dict(position=[4, 5], parent_annotation="h:1", frames=[frame])],
+    )
+    async with Client(server(tmp_path, handle)) as client:
+        for opts in ({}, {"user_requested": False}, {"user_requested": "true"}):
+            assert (await client.call_tool("add_drawing_gdt", {**args, **opts})).is_error
+        assert (
+            await client.call_tool("add_drawing_gdt", {**BASE, "user_requested": True})
+        ).is_error
+        assert (
+            await client.call_tool(
+                "annotate_drawing",
+                {**BASE, "annotations": [{"kind": "Datum", "position": [1, 1], "text": "A"}]},
+            )
+        ).is_error
+        assert not calls
+        result = await client.call_tool("add_drawing_gdt", {**args, "user_requested": True})
+        assert result.structured_content["success"]
+    assert len(calls) == 1
+    msg = calls[0]["jsonRequests"][0]
+    assert msg["messageName"] == "onshapeCreateAnnotations"
+    datum, control = msg["annotations"]
+    assert datum["type"] == "Onshape::Datum"
+    assert datum["datum"]["targetPosition"]["deterministicId"] == "edge"
+    assert control["type"] == "Onshape::GeometricTolerance"
+    assert control["geometricTolerance"]["parentAnnotation"] == "h:1"
+    encoded = control["geometricTolerance"]["frames"][0]
+    assert "0.020" in encoded and "∅" in encoded and "⌖" in encoded and encoded.count("Ⓜ") == 2
+    assert encoded.split("%%v")[3:5] == ["A", r"B{\fDrawing Symbols Sans;Ⓜ}"]
+    review = dr._review(json.dumps({"sheets": [{"annotations": [datum, control]}]}))
+    annotations = review["sheets"][0]["annotations"]
+    assert annotations[0]["contents"] == "A"
+    assert annotations[1]["frames"] == [encoded]
+
+
+def test_gdt_requires_complete_specifications():
+    from pydantic import ValidationError
+
+    for tolerance in (None, "", "-0.01", "0.1%%vA", "1 mm"):
+        with pytest.raises(ValidationError):
+            dr.ControlFrame(characteristic="flatness", tolerance=tolerance)
+    with pytest.raises(InputError):
+        dr.ControlFrame(characteristic="parallelism", tolerance="0.01").native()
+    with pytest.raises(InputError):
+        dr.ControlFrame(
+            characteristic="flatness", tolerance="0.01", datums=[{"label": "A"}]
+        ).native()
+    form = dr.ControlFrame(characteristic="flatness", tolerance="0.01")
+    with pytest.raises(InputError):
+        dr.GeometricTolerance(position=[3, 4], frames=[form]).native()
+    ref = dr.Reference(view_id="v", coordinate=[0, 0, 0], unique_id="point")
+    obj = dr.GeometricTolerance(position=[3, 4], frames=[form], leader=ref).native()
+    assert obj["geometricTolerance"]["leaderPosition"]["uniqueId"] == "point"

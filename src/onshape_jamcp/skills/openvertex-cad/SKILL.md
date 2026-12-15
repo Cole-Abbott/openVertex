@@ -30,6 +30,8 @@ Only persist choices when requested or accepted during onboarding. Use the trust
 
 ## Native engineering drawings
 
+Leave GD&T off by default. A fully dimensioned or manufacturing drawing does not imply GD&T. Preserve existing callouts. Only use add_drawing_gdt when the user specifically requests GD&T, datum symbols or geometric controls. Resolve the standard, units, controlled features, tolerance values, material modifiers and ordered datums from their specifications. Ask about missing details before adding any control. Never derive tolerances from a model, process, template or generic preference. Inspect attachments, frame symbols and datum order in the exported drawing and PDF. Flag anything unverified.
+
 Use the dedicated drawing tools when available. Check the current source part and rollback state before drafting. Preserve existing sheets and user names. Use the requested template, drafting standard, units and projection. Ask about missing production requirements before issuing a manufacturing drawing. Label an exploratory sheet as a study.
 
 Start with create_drawing. Omit template for automatic selection in openVertex. Prefer the requested template, then the saved document or personal template, then Onshape ANSI A landscape in the active units. Use a blank sheet only on explicit request. If a template fails, resolve the issue before creating another tab. Check the title block, border and projection before placing dimensions. Use inspect_drawing to read sheet bounds, actual views and handles. Choose views that show the needed geometry without redundancy. Use add_drawing_views for additional projections, sections, detail or auxiliary views. Keep aligned views, readable scales and space for dimensions, borders and title blocks.

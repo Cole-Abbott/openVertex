@@ -22,6 +22,7 @@ $('copy').onclick = async () => {
 };
 // Match modeling terms even when the MCP tool has a broader name.
 const keywords = {
+  add_drawing_gdt: 'gd&t gdt geometric tolerancing datum symbols feature_control_frame',
   create_drawing: 'drafting sheets templates orthographic',
   add_drawing_views: 'projected section detail auxiliary scale',
   dimension_drawing: 'dimensions linear radial associative',

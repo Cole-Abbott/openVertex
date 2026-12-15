@@ -203,6 +203,125 @@ class Annotation(Item):
         return {"type": "Onshape::" + self.kind, self.kind[0].lower() + self.kind[1:]: obj}
 
 
+DatumLabel = Annotated[str, Field(pattern=r"^[A-Z]{1,3}$")]
+Modifier = Literal["MMC", "LMC"]
+
+
+class DatumSymbol(Item):
+    label: DatumLabel
+    position: Position
+    target: Reference
+    arrow: Literal["DatumFilled", "DatumBlank"] = "DatumFilled"
+
+    def native(self):
+        return {
+            "type": "Onshape::Datum",
+            "datum": {
+                "contents": self.label,
+                "isDatumTarget": False,
+                "arrowType": self.arrow,
+                "position": paper(self.position),
+                "targetPosition": self.target.native(),
+            },
+        }
+
+
+def _symbol(glyph):
+    return "{\\fDrawing Symbols Sans;" + glyph + "}"
+
+
+def _modifier(value):
+    return _symbol({"MMC": "Ⓜ", "LMC": "Ⓛ"}[value]) if value else ""
+
+
+class DatumReference(Item):
+    label: DatumLabel
+    boundary: Literal["MMB", "LMB"] | None = None
+
+    def cell(self):
+        return self.label + _modifier({"MMB": "MMC", "LMB": "LMC"}.get(self.boundary))
+
+
+class ControlFrame(Item):
+    characteristic: Literal[
+        "position",
+        "flatness",
+        "straightness",
+        "circularity",
+        "cylindricity",
+        "parallelism",
+        "perpendicularity",
+        "angularity",
+        "profile_line",
+        "profile_surface",
+        "circular_runout",
+        "total_runout",
+    ]
+    tolerance: Annotated[
+        str,
+        Field(
+            pattern=r"^([0-9]+(\.[0-9]+)?|\.[0-9]+)$",
+            max_length=32,
+            description="Exact user-supplied value in drawing units. Preserve trailing zeros.",
+        ),
+    ]
+    diameter: bool = False
+    modifier: Modifier | None = None
+    datums: list[DatumReference] = Field(default_factory=list, max_length=3)
+
+    def native(self):
+        glyph = {
+            "position": "⌖",
+            "flatness": "⏥",
+            "straightness": "⏤",
+            "circularity": "○",
+            "cylindricity": "⌭",
+            "parallelism": "∥",
+            "perpendicularity": "⟂",
+            "angularity": "∠",
+            "profile_line": "⌒",
+            "profile_surface": "⌓",
+            "circular_runout": "↗",
+            "total_runout": "⌰",
+        }[self.characteristic]
+        if self.datums and self.characteristic in {
+            "flatness",
+            "straightness",
+            "circularity",
+            "cylindricity",
+        }:
+            raise InputError("Form controls cannot reference datums.")
+        if (
+            self.characteristic
+            in {"parallelism", "perpendicularity", "angularity", "circular_runout", "total_runout"}
+            and not self.datums
+        ):
+            raise InputError("Supply the requested datum reference for this control.")
+        if len({d.label for d in self.datums}) != len(self.datums):
+            raise InputError("Repeated datum in one frame. Check the supplied datum order.")
+        zone = (_symbol("∅") if self.diameter else "") + self.tolerance + _modifier(self.modifier)
+        # Native drawing text has two tolerance cells followed by three ordered datums.
+        cells = [_symbol(glyph), zone, "", *[d.cell() for d in self.datums]]
+        return "%%v".join(cells + [""] * (7 - len(cells))) + "\n"
+
+
+class GeometricTolerance(Item):
+    position: Position
+    frames: list[ControlFrame] = Field(min_length=1, max_length=8)
+    leader: Reference | None = None
+    parent_annotation: Handle | None = None
+
+    def native(self):
+        if bool(self.leader) == bool(self.parent_annotation):
+            raise InputError("Attach the frame to one geometry leader or parent annotation.")
+        obj = {"position": paper(self.position), "frames": [f.native() for f in self.frames]}
+        if self.leader:
+            obj["leaderPosition"] = self.leader.native()
+        else:
+            obj["parentAnnotation"] = self.parent_annotation
+        return {"type": "Onshape::GeometricTolerance", "geometricTolerance": obj}
+
+
 class Template(Item):
     document_id: DocumentId
     workspace_id: str = Field(min_length=1)
@@ -377,6 +496,12 @@ def _review(data):
                         for k in (
                             "logicalId",
                             "contents",
+                            "frames",
+                            "parentAnnotation",
+                            "leaderPosition",
+                            "targetPosition",
+                            "isDatumTarget",
+                            "arrowType",
                             "displayedValue",
                             "unit",
                             "measurement",
@@ -459,6 +584,32 @@ def register(mcp, app, tool):
         """Place notes, callouts and native hole callouts in one drawing modification.
         Position and text height use sheet units. Use model meters for leader coordinates."""
         return await _modify(app, document_id, workspace_id, element_id, annotations)
+
+    @tool(title="Add requested GD&T to a drawing", writes=True)
+    async def add_drawing_gdt(
+        document_id: DocumentId,
+        element_id: ElementId,
+        user_requested: Annotated[
+            bool,
+            Field(
+                strict=True,
+                description="True only when the user explicitly requests GD&T.",
+            ),
+        ],
+        datums: Annotated[list[DatumSymbol], Field(max_length=100)] | None = None,
+        controls: Annotated[list[GeometricTolerance], Field(max_length=100)] | None = None,
+        workspace_id: WorkspaceId = None,
+    ) -> dict[str, Any]:
+        """Opt-in only. Add native datum symbols and feature control frames to a drawing.
+        Ordinary dimensions and manufacturing drawings never imply GD&T. Confirm the standard,
+        units, geometry, tolerances, modifiers and datum order from user specifications.
+        Use sheet positions and model references in meters. Inspect JSON and PDF afterward."""
+        if not user_requested:
+            raise InputError("GD&T requires an explicit user request.")
+        items = [*(datums or []), *(controls or [])]
+        if not items:
+            raise InputError("Provide datum symbols or feature control frames.")
+        return await _modify(app, document_id, workspace_id, element_id, items)
 
     @tool(title="Create native drawing", writes=True)
     async def create_drawing(

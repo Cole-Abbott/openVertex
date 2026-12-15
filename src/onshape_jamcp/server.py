@@ -111,6 +111,8 @@ def build_server(
             "Do not infer tolerances from manufacturing method. "
         ) + instructions
     instructions = (
+        "Only add GD&T on explicit user request. Never infer it from a request for a "
+        "fully dimensioned or manufacturing drawing. Ask for missing specifications. "
         "Use create_drawing with automatic template selection unless specified. "
         "Use inspect_drawing to check sheet "
         "bounds, associative dimensions and exported PDF before handoff. "

@@ -58,3 +58,16 @@ Batch related items in a single call. Each modification returns a job ID, status
 Run `inspect_drawing` after edits. Bounding box checks can flag overlaps or off-sheet content. Visually review an `export_drawing` PDF for clearances, title blocks, readability and missing dimensions. DWG and DXF are also supported. Exports use a fresh local filename and preserve ZIP containers. Each inspection or export starts a translation, checks its status and downloads the result, so reuse the returned files. Track actual attempts with `usage_report`.
 
 The live plate study exercised four automatic views, one scaled base view, moving a view, notes, associative line-to-line dimensions, unit edits, inspection and all three export formats. Custom templates, derived views, other dimension types and callouts still need live validation. This workflow requires drafting review before manufacturing.
+
+## GD&T on explicit request
+
+GD&T is off by default. Asking for a fully dimensioned drawing, a particular standard or a manufacturing drawing does not opt in. Preserve existing symbols. Only use `add_drawing_gdt` for explicitly requested datum symbols or geometric controls. The agent must set `user_requested=true` for that call. There is no persistent enable switch.
+
+Before writing, confirm the applicable standard and units, the controlled geometry, any datum features in order, and the tolerance values and modifiers from the user's specification. Ask about missing information. Do not invent a tolerance or infer it from dimensions or manufacturing process.
+
+- `datums` places native datum symbols. Each requires a label, paper position and a target point reference with a view ID, geometry handle and model coordinates in meters.
+- `controls` places native feature control frames. Each requires a paper position, one or more frames, and either a geometry leader or the logical ID of a parent annotation.
+- Each frame takes a characteristic and a decimal tolerance string in drawing units. Preserve trailing zeros. Use `diameter` and `modifier` (MMC or LMC) only when specified. Supply ordered `datums` entries with a label and optional boundary modifier (MMB or LMB).
+- Available characteristics include position, flatness, straightness, circularity, cylindricity, parallelism, perpendicularity, angularity, line and surface profiles, and circular and total runout. The tool covers a subset of GD&T. It does not certify compliance with a drafting standard.
+
+Check the results of each operation. Reinspect the drawing for dangling attachments, compare the exported frames to the supplied specification and review the rendered PDF before handoff. This feature targets drawing annotations only. It does not add semantic 3D model tolerances. Native GD&T rendering and attachment behavior still need a live drawing test. See [Onshape drawing annotations](https://onshape-public.github.io/docs/api-adv/drawings/) for the underlying API.
