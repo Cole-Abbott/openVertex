@@ -11,6 +11,14 @@ const catalog = {
     "create_document",
     "create_element"
   ],
+  "Drawings": [
+    "create_drawing",
+    "inspect_drawing",
+    "add_drawing_views",
+    "dimension_drawing",
+    "annotate_drawing",
+    "export_drawing"
+  ],
   "Assemblies and configurations": [
     "get_assembly",
     "insert_instance",

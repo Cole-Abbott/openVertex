@@ -4,7 +4,7 @@ Use Codex, Claude Code, Cursor or Antigravity on macOS, Linux or Windows to insp
 
 **v0.2.0-beta.2 · macOS, Linux and Windows · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
 
-[Beta walkthrough](docs/beta.md) · [Client support](docs/clients.md) · [Give feedback](https://github.com/Cole-Abbott/openVertex/issues/new/choose) · [Report security issues privately](SECURITY.md)
+[Native drawing guide](docs/drawings.md) · [Beta walkthrough](docs/beta.md) · [Client support](docs/clients.md) · [Give feedback](https://github.com/Cole-Abbott/openVertex/issues/new/choose) · [Report security issues privately](SECURITY.md)
 
 ## Set up with your agent
 
@@ -20,7 +20,7 @@ Use Codex, Claude Code, Cursor or Antigravity on macOS, Linux or Windows to insp
 
 Your local agent handles the download, dependencies and connection check. **You never need to type a Terminal command.** You create or select a private OAuth app, enter the credentials in the openVertex window, approve access and confirm client registration. Keep credentials out of chat.
 
-**Full access is the default for new setups.** Select **Allow full access** once. All 51 tools are available across documents within your OAuth and Onshape permissions until revoked. There is no local timer, request cap or automatic version checkpoint. This includes raw API calls, file transfers and potentially destructive edits. Existing grants stay unchanged until you choose a new one.
+**Full access is the default for new setups.** Select **Allow full access** once. All 57 tools are available across documents within your OAuth and Onshape permissions until revoked. There is no local timer, request cap or automatic version checkpoint. This includes raw API calls, file transfers and potentially destructive edits. Existing grants stay unchanged until you choose a new one.
 
 Choose **Restrict access** if you want a single Part Studio, read-only access or an enforced budget and expiry. You can change or revoke access in the openVertex window.
 

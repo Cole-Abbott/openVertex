@@ -9,6 +9,7 @@ from . import (
     configurations,
     custom,
     documents,
+    drawings,
     inspection,
     modeling,
     naming,
@@ -34,6 +35,7 @@ def register_all(mcp: MCPServer, app: App) -> None:
     for module in (
         system,
         documents,
+        drawings,
         inspection,
         variables,
         configurations,

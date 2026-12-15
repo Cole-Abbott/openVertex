@@ -22,6 +22,11 @@ $('copy').onclick = async () => {
 };
 // Match modeling terms even when the MCP tool has a broader name.
 const keywords = {
+  create_drawing: 'drafting sheets templates orthographic',
+  add_drawing_views: 'projected section detail auxiliary scale',
+  dimension_drawing: 'dimensions linear radial associative',
+  annotate_drawing: 'notes hole callouts',
+  export_drawing: 'pdf dwg dxf',
   create_sketch: 'slots tangent arcs profiles radii',
   get_settings: 'preferences units',
   studio_audit: 'solver checks constraints well_defined',

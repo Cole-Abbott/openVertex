@@ -111,6 +111,8 @@ def build_server(
             "Do not infer tolerances from manufacturing method. "
         ) + instructions
     instructions = (
+        "For engineering drawings use create_drawing and inspect_drawing. Check sheet "
+        "bounds, associative dimensions and exported PDF before handoff. "
         "Bracket each modeling task with usage_report(action='start') and "
         "usage_report(action='finish'). Report local task attempts. Combine perimeter and "
         "through slots in one sketch and extrusion. Only WELL_DEFINED verifies a sketch. "

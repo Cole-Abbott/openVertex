@@ -28,6 +28,18 @@ GROUPS = [
         ["list_documents", "get_document", "create_document", "create_element"],
     ),
     (
+        "Drawings",
+        "Full access only. See [drawing examples and units](drawings.md).",
+        [
+            "create_drawing",
+            "inspect_drawing",
+            "add_drawing_views",
+            "dimension_drawing",
+            "annotate_drawing",
+            "export_drawing",
+        ],
+    ),
+    (
         "Assemblies and configurations",
         "Inspect and edit assemblies and configuration inputs.",
         [
