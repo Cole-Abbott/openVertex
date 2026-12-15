@@ -135,3 +135,9 @@ footer .brand { font-size: 18px; margin-right: 0 }
   footer { font-size: 12px }
   footer .brand { font-size: 16px }
 }
+.modes { display:flex; flex-wrap:wrap; gap: 6px; margin-top:20px }
+.modes button { padding:9px 12px; border-radius:6px; font-size:14px; font-weight:600; color:var(--blue) }
+.modes button[aria-pressed=true] { background:var(--blue); color:white }
+#update { scroll-margin-top: 140px }
+#update-info { font-size:15px; line-height:1.55; margin-top:16px }
+#setup-info[hidden] { display:none }

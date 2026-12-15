@@ -103,6 +103,9 @@ def build_server(
         )
     if app.pilot:
         instructions = (
+            "If usage_report.updates.available, mention the release once after the task. "
+            "Only update when requested. For openVertex updates follow "
+            "https://github.com/Cole-Abbott/openVertex/blob/main/docs/updates.md. "
             "Call get_settings(document_id=...) before modeling each document. Use its "
             "cad_preferences. The current user request overrides document preferences, then "
             "personal preferences, then the defaults below. Respect grant restrictions. "

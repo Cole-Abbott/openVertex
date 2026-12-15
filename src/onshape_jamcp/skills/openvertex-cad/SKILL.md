@@ -1,9 +1,11 @@
 ---
 name: openvertex-cad
-description: Model, inspect or revise native Onshape parts and engineering drawings using openVertex, or save a user's personal or per-document CAD preferences. Use for Onshape work with openVertex and its onshape-pilot connection.
+description: Update openVertex or model, inspect or revise native Onshape parts and engineering drawings using openVertex, or save a user's personal or per-document CAD preferences. Use for Onshape work with openVertex and its onshape-pilot connection.
 ---
 
 # Work in Onshape with openVertex
+
+For “update openVertex”, follow https://github.com/Cole-Abbott/openVertex/blob/main/docs/updates.md yourself. If usage_report or get_settings shows updates.available, mention the version once at task completion. Wait for a user request before installing.
 
 ## Start with the user's intent
 

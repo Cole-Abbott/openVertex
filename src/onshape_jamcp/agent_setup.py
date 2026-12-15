@@ -49,7 +49,11 @@ def status(root):
 async def verify(launch=None):
     # registration() matched this exact executable and argument list. Never execute a
     # command obtained from unknown local config.
-    launch = launch or StdioServerParameters(command=sys.executable, args=ARGS, env=session_env())
+    launch = launch or StdioServerParameters(
+        command=sys.executable,
+        args=ARGS,
+        env={**session_env(), "OPENVERTEX_SKIP_UPDATE_CHECK": "1"},
+    )
     async with Client(launch) as client:
         tools = {t.name for t in (await client.list_tools()).tools}
         if "usage_report" not in tools:

@@ -15,7 +15,7 @@ Check the grant before modeling.
 
 ### `usage_report` 🔍
 
-Start a modeling task with action='start', inspect with 'status', then 'finish'. One task per server session. Counts local REST attempts including retries and failed requests by tool. No API call. Grant totals and limits are independent of tasks.
+Start a modeling task with action='start', inspect with 'status', then 'finish'. One task per server session. Counts local REST attempts including retries and failed requests by tool. Desktop checks GitHub daily. No Onshape request. Grant totals and limits are independent of tasks.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Start a modeling task with action='start', inspect with 'status', then 'finish'.
 
 ### `get_settings` 🔍
 
-Read local settings and effective CAD preferences without an API call. Supply the document ID before modeling to include project overrides. Numeric tool lengths use length_unit. Convert one-off user dimensions before passing numbers.
+Read local settings and effective CAD preferences and desktop release notices. No Onshape request. Supply the document ID before modeling to include project overrides. Numeric tool lengths use length_unit. Convert one-off user dimensions before passing numbers.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

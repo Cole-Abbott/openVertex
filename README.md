@@ -1,8 +1,10 @@
 # openVertex
 
+Already installed? Ask your agent **“Update openVertex.”** For older betas, [copy the one-time update prompt](https://openvertex.coleabbott.xyz/#update). During use, beta 4 checks GitHub daily and lets the agent report available releases. Installation requires your approval. [Update options and recovery](https://github.com/Cole-Abbott/openVertex/blob/main/docs/updates.md)
+
 Use Codex, Claude Code, Cursor or Antigravity on macOS, Linux or Windows to inspect and edit native Onshape features. Give the assistant a document link or name and keep editing the resulting model in Onshape.
 
-**v0.2.0-beta.3 · macOS, Linux and Windows · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
+**v0.2.0-beta.4 · macOS, Linux and Windows · MIT** — openVertex uses a private Onshape OAuth app. It is independent of Onshape and OpenAI. Start with a disposable document.
 
 [Native drawing guide](docs/drawings.md) · [Beta walkthrough](docs/beta.md) · [Client support](docs/clients.md) · [Give feedback](https://github.com/Cole-Abbott/openVertex/issues/new/choose) · [Report security issues privately](SECURITY.md)
 

@@ -7,19 +7,22 @@ from mcp.server.mcpserver import MCPServer
 from ..app import App
 from ..errors import OnshapeError
 from ..preferences import ACTIVE, DEFAULTS
+from ..updates import notification
 from .common import Registrar
 
 
 def register(mcp: MCPServer, app: App, tool: Registrar) -> None:
     @tool(title="Get server settings", read_only=True)
     async def get_settings(document_id: str | None = None) -> dict[str, Any]:
-        """Read local settings and effective CAD preferences without an API call. Supply the
+        """Read local settings and effective CAD preferences and desktop release notices.
+        No Onshape request. Supply the
         document ID before modeling to include project overrides. Numeric tool lengths use
         length_unit. Convert one-off user dimensions before passing numbers."""
         settings = app.settings.public_dict()
         profile = ACTIVE.get() or {**DEFAULTS, "units": app.units.length_unit}
         return {
             **settings,
+            "updates": await notification(app.pilot),
             "length_unit": app.units.length_unit,
             "units": app.units.name,
             "cad_preferences": profile,

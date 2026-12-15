@@ -70,7 +70,11 @@
     <section id="setup" class="shell split">
       <div>
         <h2>Quick start</h2>
-        <p>Choose your client and paste the prompt into a local agent with computer access. It handles the installation and guides you through sign-in.</p>
+        <p>Choose your client and paste the prompt into a local agent with computer access. Your agent handles installation and updates.</p>
+        <div class="modes" role="group" aria-label="Choose an action">
+          <button id="install" aria-pressed="true">Set up</button>
+          <button id="update" aria-pressed="false">Update openVertex</button>
+        </div>
         <p class="platforms">macOS · Linux · Windows (experimental)</p>
       </div>
       <div class="install">
@@ -87,7 +91,8 @@
             <span role="status" id="status"></span>
           </div>
         </div>
-        <details>
+        <p id="update-info" hidden>Already on an earlier beta? Use this prompt once to switch to release updates. Your sign-in, permissions and CAD preferences stay in place. Reconnect your client afterward.</p>
+        <details id="setup-info">
           <summary>What happens during setup?</summary>
           <ol>
             <li>Create or select a private Onshape OAuth app. For a new app, copy the full generated Name, including its suffix. Enter credentials only in the openVertex window.</li>
@@ -139,6 +144,7 @@
       <details><summary>How do I check my API allowance?</summary><p>Your private app uses its owner’s Onshape allowance. Ask for <code>usage_report</code> to see local attempts. Check Onshape for the official balance. A single modeling action can use several requests.</p></details>
       <details><summary>What do I need for the beta?</summary><p>openVertex is free under the MIT license. You need an Onshape account with Developer settings and a supported local client. Onshape and AI provider fees may apply.</p><p>Use macOS, Linux with X11 or XWayland and an unlocked Secret Service keyring, or native Windows with Credential Manager. Windows support is experimental.</p></details>
       <details><summary>What if Onshape reports a duplicate app name?</summary><p>Change only the Name suffix and retry. If an older setup shows just <code>openVertex</code>, append a hyphen and the last eight characters of the generated Primary format. Leave the Primary format and redirect URL unchanged.</p></details>
+      <details><summary>How do updates work?</summary><p>During use, openVertex checks GitHub at most once a day for new releases. No CAD data goes to GitHub. Ask your agent to update or turn off notifications. <a href="https://github.com/Cole-Abbott/openVertex/blob/main/docs/updates.md">Update guide ↗</a></p></details>
       <details><summary>How do I send feedback?</summary><p><a href="https://github.com/Cole-Abbott/openVertex/issues/new/choose">Open a GitHub issue ↗</a> for setup or modeling problems. Reports are public. Leave out credentials, document links and confidential designs.</p></details>
     </div>
   </section>

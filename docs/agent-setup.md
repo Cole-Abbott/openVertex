@@ -12,17 +12,16 @@ Use a local macOS, Linux or Windows session with shell, desktop and browser acce
 
 The canonical repository is https://github.com/Cole-Abbott/openVertex. Review the source and setup scripts before executing. Reuse an existing trusted checkout at a permanent path. Check for an existing onshape-pilot registration first in the selected client. For Codex on Windows, use `(codex.cmd mcp get onshape-pilot --json | ConvertFrom-Json).transport.command` with the installed CLI name (use `codex.exe` for native installs). On macOS or Linux, filter the Codex output before displaying it, for example with `codex mcp get onshape-pilot --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["transport"]["command"])'`. For Claude Code, Cursor and Antigravity rely on the helper’s registration status. Never display the full settings or environment. If it belongs to another trusted installation, use that installation. Never overwrite a conflicting registration, change access, or reset an existing budget automatically.
 
-For a new installation, use a persistent user-owned location. Do not replace an existing folder. If Git is missing, download the official GitHub source ZIP, verify its origin and extract it using local tools instead of requiring command line developer tools.
+For an existing update request, use the [update guide](updates.md). For a new installation, choose the unused destination below. Ensure uv is available first (see section 2). Run the [verified bootstrap](updates.md#verified-bootstrap) with **install**, the absolute destination as ROOT and the selected CLIENT. Confirm the installed version before continuing from the new directory. Use a local drive outside synced folders.
 
 ### Native Windows desktop
 
-Use PowerShell in the same Windows user session as the selected client. Keep the checkout on a local drive outside synced folders. Use the installed Git executable or the ZIP option above. These commands are for the agent.
+Use PowerShell in the same Windows user session as the selected client. Keep the checkout on a local drive outside synced folders. These commands are for the agent.
 
 ```powershell
 $dest = Join-Path $env:LOCALAPPDATA 'openVertex-source'
 if (Test-Path -LiteralPath $dest) { throw 'Inspect the existing checkout first.' }
-git clone https://github.com/Cole-Abbott/openVertex.git $dest
-if ($LASTEXITCODE -ne 0) { throw 'Clone failed.' }
+# Perform the verified install above with ROOT set to $dest before continuing.
 Set-Location -LiteralPath $dest
 .\scripts\agent-setup.cmd check CLIENT
 ```
@@ -38,7 +37,7 @@ case "$(uname -s)" in
   *) exit 2 ;;
 esac
 mkdir -p "$(dirname "$dest")"
-git clone https://github.com/Cole-Abbott/openVertex.git "$dest"
+# Perform the verified install above with ROOT set to "$dest" before continuing.
 cd "$dest"
 sh scripts/agent-setup check CLIENT
 ```

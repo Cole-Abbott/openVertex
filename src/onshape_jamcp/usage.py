@@ -60,6 +60,9 @@ def register_usage(tool, app):
     ) -> dict[str, object]:
         """Start a modeling task with action='start', inspect with 'status', then 'finish'.
         One task per server session. Counts local REST attempts including retries and failed
-        requests by tool. No API call. Grant totals and limits are independent of tasks."""
+        requests by tool. Desktop checks GitHub daily. No Onshape request.
+        Grant totals and limits are independent of tasks."""
         grant = {**app.pilot.current(), "checkpoint": app.pilot.version} if app.pilot else {}
-        return {**grant, "task": app.usage.report(action)}
+        from .updates import notification
+
+        return {**grant, "task": app.usage.report(action), "updates": await notification(app.pilot)}

@@ -1,5 +1,7 @@
 # openVertex agent setup
 
+For **“Update openVertex”**, follow [the current update guide](https://github.com/Cole-Abbott/openVertex/blob/main/docs/updates.md) yourself, including migration for older betas. Preserve sign-in, access and preferences. Never ask the user to run commands.
+
 When someone asks to set up openVertex for Onshape, follow [the agent setup guide](https://github.com/Cole-Abbott/openVertex/blob/main/docs/agent-setup.md) or read `docs/agent-setup.md` locally. Perform the installation and checks yourself. The user should only need to interact with their desktop, Onshape and the openVertex setup window. Never ask the user to run shell commands or paste secrets into chat.
 
 When setup asks for sign-in, send the field table from section 3 of the guide with the actual generated Name and Primary format from `application_fields`. Explain the permission checkboxes and where to paste the one-time secret before the user creates the app.

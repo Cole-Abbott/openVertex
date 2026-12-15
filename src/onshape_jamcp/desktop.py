@@ -130,6 +130,7 @@ def main():
                 print("Signed in. Choose full or restricted access before starting the server.")
             return
         transport = Pilot(db)
+        transport.desktop_updates = os.environ.get("OPENVERTEX_SKIP_UPDATE_CHECK") != "1"
         if transport.full:
             staging = root / "imports"
             staging.mkdir(exist_ok=True, mode=0o700)

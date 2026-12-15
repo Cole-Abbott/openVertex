@@ -1,5 +1,7 @@
 # Try openVertex on macOS, Linux or Windows
 
+Already installed? Ask your agent **“Update openVertex.”** For older betas, [copy the one-time update prompt](https://openvertex.coleabbott.xyz/#update). During use, beta 4 checks GitHub daily and lets the agent report available releases. Installation requires your approval. [Update options and recovery](https://github.com/Cole-Abbott/openVertex/blob/main/docs/updates.md)
+
 The GitHub beta is free, open source and independent of Onshape. It uses your private Onshape OAuth application. You need Developer settings in your account and a local agent that can run tools on macOS, Linux or Windows. Your Onshape and AI provider plans still apply.
 
 ## Install without typing commands

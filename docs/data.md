@@ -20,3 +20,7 @@ Codex, Claude Code, Cursor and Antigravity share local credentials and grant sta
 ## CAD preferences
 
 [Personal and per-document preferences](preferences.md) persist outside the checkout. The selected client can receive effective preferences through get_settings, including versioned tool links in full mode. All local clients share the profiles. Signing out retains them. The bundled skill contains no personal profile or credentials.
+
+## Release checks
+
+During desktop use, settings and usage tools check the public GitHub releases feed at most once per 24 hours by default. GitHub receives the network request, including the IP address and updater user agent. No Onshape credentials, document data, usage counts, client identity or installed version are submitted. Ask the agent to [disable automatic checks](updates.md). Explicit updates contact GitHub and uv package sources. Update settings, cached metadata and previous install folders are kept in a hidden sibling directory named .NAME-openvertex-updates. Backups can contain prior source, local files, Git history and environments. Review these separately when removing openVertex.

@@ -2,12 +2,28 @@ const $ = id => document.getElementById(id);
 const repo = 'https://github.com/Cole-Abbott/openVertex';
 $('total').textContent = Object.values(catalog).flat().length;
 const tabs = [...document.querySelectorAll('[data-key]')];
-tabs.forEach(tab => tab.addEventListener('click', () => {
+function renderPrompt(tab, updating) {
   tabs.forEach(el => el.setAttribute('aria-pressed',String(el===tab)));
-  $('prompt').textContent = 'Help me set up openVertex for Onshape using '+tab.textContent+
-    ' on my computer. Follow '+repo+'/blob/main/AGENTS.md and guide me through each screen. Keep credentials out of chat.';
+  $('install').setAttribute('aria-pressed',String(!updating));
+  $('update').setAttribute('aria-pressed',String(updating));
+  $('setup-info').hidden=updating;
+  $('update-info').hidden=!updating;
+  $('prompt').textContent = updating
+    ? 'Update openVertex for Onshape using '+tab.textContent+' on my computer. Follow '+repo+'/blob/main/docs/updates.md and preserve my existing settings and access. Keep credentials out of chat.'
+    : 'Help me set up openVertex for Onshape using '+tab.textContent+
+      ' on my computer. Follow '+repo+'/blob/main/AGENTS.md and guide me through each screen. Keep credentials out of chat.';
   $('status').textContent='';
-}));
+}
+const selectedTab=()=>tabs.find(el=>el.getAttribute('aria-pressed')==='true');
+tabs.forEach(tab=>tab.onclick=()=>renderPrompt(tab,$('update').getAttribute('aria-pressed')==='true'));
+function chooseMode(updating){
+  renderPrompt(selectedTab(),updating);
+  history.replaceState(null,'',updating?'#update':'#setup');
+}
+$('install').onclick=()=>chooseMode(false);
+$('update').onclick=()=>chooseMode(true);
+window.addEventListener('hashchange',()=>renderPrompt(selectedTab(),location.hash==='#update'));
+renderPrompt(selectedTab(),location.hash==='#update');
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('prompt').textContent);
